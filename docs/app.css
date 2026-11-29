@@ -618,7 +618,24 @@ details.stay[open] summary{border-bottom:1px solid var(--line)}
 
 /* podcast on city posters */
 .poster.has-pod{position:relative;cursor:pointer}
-.pod-badge{position:absolute;left:10px;bottom:10px;padding:4px 10px;background:rgba(0,0,0,.65);color:#fff;font:600 13px/1.5 inherit;border-radius:999px;max-width:calc(100% - 20px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.podbar{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:50;display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--card);border:1px solid var(--line-strong);box-shadow:0 4px 16px rgba(0,0,0,.25)}
+.pod-badge{display:block;padding:11px 12px;background:var(--primary,#b85338);color:#fff;font-weight:700;font-size:15px;text-align:center;line-height:1.4}
+.podbar{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:50;display:flex;flex-direction:column;gap:8px;padding:10px;background:var(--card);border:1px solid var(--line-strong);box-shadow:0 4px 16px rgba(0,0,0,.25)}
 .podbar[hidden]{display:none}
-.podbar .pod-title{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.podbar .pod-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.podbar .pod-title{flex:1;min-width:0;font-size:14px;line-height:1.4;font-weight:600}
+.pod-rates{display:flex;gap:4px;margin-left:auto}
+.pod-rates button{min-width:38px;height:34px;padding:0 6px;border:1px solid var(--line-strong);background:transparent;color:inherit;border-radius:6px;font-weight:600;font-size:13px;cursor:pointer}
+.pod-rates button.on{background:var(--primary,#b85338);color:#fff;border-color:var(--primary,#b85338)}
+.podshelf{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:flex;align-items:flex-end}
+.podshelf-in{width:100%;background:var(--card);padding:14px 12px calc(16px + env(safe-area-inset-bottom));max-height:80vh;overflow:auto}
+.podshelf-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.vrow{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x proximity}
+.vrec{flex:0 0 118px;display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;color:inherit;font:inherit;padding:0;cursor:pointer;scroll-snap-align:start}
+.vinyl{position:relative;display:block;width:112px;height:112px;border-radius:50%;background:radial-gradient(circle,#111 0 22%,#222 23% 25%,#111 26% 40%,#2a2a2a 41% 42%,#111 43% 58%,#2a2a2a 59% 60%,#111 61% 100%);box-shadow:0 3px 8px rgba(0,0,0,.45)}
+.vinyl i{position:absolute;left:50%;top:50%;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;box-shadow:0 0 0 3px rgba(255,255,255,.15)}
+.vinyl i:after{content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:#eee}
+.vinyl.spin{animation:vspin 3s linear infinite}
+@keyframes vspin{to{transform:rotate(360deg)}}
+.vrec.on .vinyl{outline:3px solid var(--primary,#b85338);outline-offset:2px}
+.vrec small{font-size:11px;opacity:.75}
+.vrec .vt{font-size:13px;line-height:1.35;text-align:center;font-weight:600}

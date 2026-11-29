@@ -503,51 +503,138 @@ const SPOT_POSTER = {
   'cruise-s6': 'palermo', 'cruise-s7': 'palermo', 'cruise-s8': 'tunis', 'cruise-s9': 'tunis',
 };
 const PORT_POSTER = { '2026-12-13': 'marseille', '2026-12-14': 'genoa', '2026-12-15': 'pompeii', '2026-12-16': 'palermo', '2026-12-17': 'tunis' };
-/* 城市海報的 podcast：音檔放在 Google 雲端硬碟（要設成「知道連結的任何人都能查看」），
-   點海報就從雲端串流播放，不會存進手機。key 對應 POSTER_IMG，id 是雲端硬碟檔案 ID。 */
+/* 城市海報的 podcast：音檔放在 docs/pod/（不能直接連 Google 雲端硬碟，它擋跨網站播放）。
+   一張海報可以有好幾集，點海報會拿出一排「黑膠唱片」讓大家挑。key 對應 POSTER_IMG。
+   播放時用串流，service worker 不會把音檔存進手機。 */
+const SP = '🇪🇸 全西班牙';
 const PODCASTS = {
-  barcelona: { title: '用直線蓋曲線的高第', src: 'pod/barcelona.m4a' },
+  barcelona: { tracks: [
+    { title: '用直線蓋曲線的高第', src: 'pod/barcelona.m4a' },
+    { title: '沒有高第的巴塞隆納', src: 'pod/bcn-2.m4a' },
+    { title: '巴塞隆納有著擊退霍亂的45度角', src: 'pod/bcn-3.m4a' },
+    { title: '納粹尋聖杯的聖山（蒙特塞拉特）', src: 'pod/bcn-4.m4a' },
+    { title: '西班牙聖誕習俗', src: 'pod/spain-1.m4a', tag: SP },
+    { title: '西班牙街頭密碼', src: 'pod/spain-2.m4a', tag: SP },
+    { title: '西班牙惡地竟是遠古海底', src: 'pod/spain-3.m4a', tag: SP },
+    { title: '西班牙百年搶水戰', src: 'pod/spain-4.m4a', tag: SP },
+  ] },
+  madrid: { tracks: [
+    { title: '嘲諷貴族的跨年葡萄', src: 'pod/madrid-1.m4a' },
+    { title: '托雷多的水困境與鋼鐵', src: 'pod/madrid-2.m4a' },
+  ] },
+  marseille: { tracks: [{ title: '馬賽黑幫與叛逆史', src: 'pod/marseille-1.m4a' }] },
+  genoa: { tracks: [{ title: '熱那亞懸崖求生', src: 'pod/genoa-1.m4a' }] },
+  pompeii: { tracks: [
+    { title: '拿坡里掏空地基的狂熱生存', src: 'pod/pompeii-1.m4a' },
+    { title: '火山口的拿坡里', src: 'pod/pompeii-2.m4a' },
+  ] },
+  tunis: { tracks: [
+    { title: '羅馬抹黑迦太基', src: 'pod/tunis-1.m4a' },
+    { title: '寫進電玩的羅馬宣傳', src: 'pod/tunis-2.m4a' },
+    { title: '一張牛皮圈出的帝國', src: 'pod/tunis-3.m4a' },
+    { title: '革命後的邊境危機', src: 'pod/tunis-4.m4a' },
+  ] },
+  palermo: { tracks: [{ title: '巴勒摩黑手黨與反抗史', src: 'pod/palermo-1.m4a' }] },
+  sevilla: { tracks: [
+    { title: '賽維利亞黃金與苦橙發電', src: 'pod/sevilla-1.m4a' },
+    { title: '捏造的賽維利亞', src: 'pod/sevilla-2.m4a' },
+    { title: '星際大戰為何捨綠幕選賽維利亞', src: 'pod/sevilla-3.m4a' },
+    { title: '龍達白色山城戰火求生史', src: 'pod/sevilla-4.m4a' },
+  ] },
+  guadix: { tracks: [
+    { title: '瓜迪斯：惡地巨石與高山避難所', src: 'pod/guadix-1.m4a' },
+    { title: '瓜迪斯地底城', src: 'pod/guadix-2.m4a' },
+    { title: '西班牙惡地竟是遠古海底', src: 'pod/spain-3.m4a' },
+  ] },
+  alhambra: { tracks: [{ title: '格拉納達的重力引水', src: 'pod/alhambra-1.m4a' }] },
+  ship: { tracks: [
+    { title: '地中海是教堂裡的超級電腦', src: 'pod/med-1.m4a', tag: '🌊 地中海' },
+    { title: '地中海竟是科技重鎮', src: 'pod/med-2.m4a', tag: '🌊 地中海' },
+    { title: '地中海的生存工程', src: 'pod/med-3.m4a', tag: '🌊 地中海' },
+  ] },
 };
 function posterImg(key, cls = 'poster img') {
   const p = POSTER_IMG[key];
   if (!p) return '';
   const pod = PODCASTS[key];
+  const n = pod ? pod.tracks.length : 0;
   return pod
-    ? `<figure class="${cls} has-pod" data-pod="${esc(key)}" role="button" tabindex="0" aria-label="播放 podcast：${esc(pod.title)}"><img src="${p[0]}" alt="${esc(p[1])}" loading="lazy" decoding="async"><span class="pod-badge">🎧 點海報聽：${esc(pod.title)}</span></figure>`
+    ? `<figure class="${cls} has-pod" data-pod="${esc(key)}" role="button" tabindex="0" aria-label="播放 podcast，共 ${n} 集"><img src="${p[0]}" alt="${esc(p[1])}" loading="lazy" decoding="async"><span class="pod-badge">🎧 點這裡聽 podcast${n > 1 ? `（${n} 集，選一張黑膠唱片）` : '：' + esc(pod.tracks[0].title)}</span></figure>`
     : `<figure class="${cls}"><img src="${p[0]}" alt="${esc(p[1])}" loading="lazy" decoding="async"></figure>`;
 }
-const POD = { audio: null, key: '' };
+const POD = { audio: null, key: '', idx: -1 };
+const POD_SPEEDS = [1, 1.2, 1.5, 1.8, 2];
+const POD_COLORS = ['#c0392b', '#d68910', '#1e8449', '#2874a6', '#7d3c98', '#cb4335', '#117a65', '#b9770e'];
+function podRate() { const r = Number(LS.get('podrate', 1)); return POD_SPEEDS.includes(r) ? r : 1; }
+function podSetRate(r) {
+  LS.set('podrate', r);
+  if (POD.audio) { POD.audio.defaultPlaybackRate = r; POD.audio.playbackRate = r; }
+  document.querySelectorAll('#podbar [data-rate]').forEach((b) => b.classList.toggle('on', Number(b.dataset.rate) === r));
+}
+function podTitle(txt) { const t = document.getElementById('pod-t'); if (t) t.textContent = txt; }
 function podBar() {
   let bar = document.getElementById('podbar');
   if (!bar) {
     bar = document.createElement('div');
     bar.id = 'podbar'; bar.className = 'podbar';
-    bar.innerHTML = '<button type="button" class="btn small" id="pod-pp">暫停</button><span class="pod-title" id="pod-t"></span><button type="button" class="btn small ghost" id="pod-x" aria-label="關閉">✕</button>';
+    bar.innerHTML = `<div class="pod-row"><span class="pod-title" id="pod-t"></span><button type="button" class="btn small ghost" id="pod-x" aria-label="關閉">✕</button></div>
+      <div class="pod-row"><button type="button" class="btn small" id="pod-pp">暫停</button><button type="button" class="btn small ghost" id="pod-sh">💿 換一張</button>
+      <span class="pod-rates">${POD_SPEEDS.map((r) => `<button type="button" data-rate="${r}">×${r}</button>`).join('')}</span></div>`;
     document.body.appendChild(bar);
+    bar.onclick = (e) => { const b = e.target.closest('[data-rate]'); if (b) podSetRate(Number(b.dataset.rate)); };
     $('#pod-pp', bar).onclick = () => { const a = POD.audio; if (!a) return; if (a.paused) a.play().catch(() => {}); else a.pause(); };
-    $('#pod-x', bar).onclick = () => { if (POD.audio) { POD.audio.pause(); POD.audio.removeAttribute('src'); POD.audio.load(); } POD.key = ''; bar.hidden = true; };
+    $('#pod-sh', bar).onclick = () => { if (POD.key) podShelf(POD.key); };
+    $('#pod-x', bar).onclick = () => { if (POD.audio) { POD.audio.pause(); POD.audio.removeAttribute('src'); POD.audio.load(); } POD.key = ''; POD.idx = -1; bar.hidden = true; };
   }
+  podSetRate(podRate());
   return bar;
 }
+function podAudio() {
+  if (POD.audio) return POD.audio;
+  const a = POD.audio = new Audio();
+  a.preload = 'none';
+  a.preservesPitch = true; a.webkitPreservesPitch = true;
+  const sync = () => { const b = document.getElementById('pod-pp'); if (b) b.textContent = a.paused ? '播放' : '暫停'; document.querySelectorAll('.vinyl.on').forEach((v) => v.classList.toggle('spin', !a.paused)); };
+  ['play', 'pause', 'ended'].forEach((ev) => a.addEventListener(ev, sync));
+  const cur = () => (POD.key && PODCASTS[POD.key] ? PODCASTS[POD.key].tracks[POD.idx] : null);
+  a.addEventListener('waiting', () => { const c = cur(); if (c) podTitle('載入中… ' + c.title); });
+  a.addEventListener('playing', () => { const c = cur(); if (c) podTitle('🎧 ' + c.title); podSetRate(podRate()); });
+  a.addEventListener('stalled', () => { const c = cur(); if (c && a.readyState < 3) podTitle('網路較慢，載入中… ' + c.title); });
+  a.addEventListener('error', () => { podTitle('⚠️ 播不出來，請確認網路後再點一次'); POD.idx = -1; toast('podcast 播不出來，請確認網路'); });
+  a.addEventListener('ended', () => { const set = PODCASTS[POD.key]; if (set && POD.idx + 1 < set.tracks.length) playTrack(POD.key, POD.idx + 1); });
+  return a;
+}
+function playTrack(key, idx) {
+  const set = PODCASTS[key]; const tr = set && set.tracks[idx];
+  if (!tr) return;
+  const a = podAudio(); const bar = podBar(); bar.hidden = false;
+  $('#pod-sh', bar).hidden = set.tracks.length < 2;
+  if (POD.key === key && POD.idx === idx) { if (a.paused) a.play().catch(() => {}); else a.pause(); return; }
+  POD.key = key; POD.idx = idx;
+  podTitle('載入中… ' + tr.title);
+  a.src = tr.src;
+  a.playbackRate = podRate();
+  a.play().catch(() => toast('請再點一次播放'));
+}
+function podShelf(key) {
+  const set = PODCASTS[key]; if (!set) return;
+  let m = document.getElementById('podshelf');
+  if (m) m.remove();
+  m = document.createElement('div'); m.id = 'podshelf'; m.className = 'podshelf';
+  const rec = set.tracks.map((t, i) => `<button type="button" class="vrec${POD.key === key && POD.idx === i ? ' on' : ''}" data-i="${i}">
+      <span class="vinyl${POD.key === key && POD.idx === i ? ' on spin' : ''}"><i style="background:${POD_COLORS[i % POD_COLORS.length]}"></i></span>
+      ${t.tag ? `<small>${esc(t.tag)}</small>` : ''}<span class="vt">${esc(t.title)}</span></button>`).join('');
+  m.innerHTML = `<div class="podshelf-in"><div class="podshelf-h"><b>💿 挑一張黑膠唱片來聽</b><button type="button" class="btn small ghost" data-close>關閉</button></div><div class="vrow">${rec}</div></div>`;
+  m.onclick = (e) => {
+    if (e.target === m || e.target.closest('[data-close]')) { m.remove(); return; }
+    const b = e.target.closest('.vrec'); if (b) { m.remove(); playTrack(key, Number(b.dataset.i)); }
+  };
+  document.body.appendChild(m);
+}
 function playPodcast(key) {
-  const pod = PODCASTS[key];
-  if (!pod) return;
-  if (!POD.audio) {
-    POD.audio = new Audio();
-    POD.audio.preload = 'none';
-    const sync = () => { const b = document.getElementById('pod-pp'); if (b) b.textContent = POD.audio.paused ? '播放' : '暫停'; };
-    ['play', 'pause', 'ended'].forEach((ev) => POD.audio.addEventListener(ev, sync));
-    POD.audio.addEventListener('waiting', () => { const t = document.getElementById('pod-t'); if (t) t.textContent = '載入中… ' + PODCASTS[POD.key].title; });
-    POD.audio.addEventListener('playing', () => { const t = document.getElementById('pod-t'); if (t) t.textContent = '🎧 ' + PODCASTS[POD.key].title; });
-    POD.audio.addEventListener('error', () => { const t = document.getElementById('pod-t'); if (t) t.textContent = '⚠️ 播不出來，請確認網路後再點一次'; POD.key = ''; toast('podcast 播不出來，請確認網路'); });
-    POD.audio.addEventListener('stalled', () => { if (POD.audio.readyState < 3) { const t = document.getElementById('pod-t'); if (t) t.textContent = '網路較慢，載入中… ' + PODCASTS[POD.key].title; } });
-  }
-  const bar = podBar(); bar.hidden = false;
-  if (POD.key === key) { if (POD.audio.paused) POD.audio.play().catch(() => {}); else POD.audio.pause(); return; }
-  POD.key = key;
-  $('#pod-t', bar).textContent = '載入中… ' + pod.title;
-  POD.audio.src = pod.src;
-  POD.audio.play().catch(() => toast('請再點一次海報播放'));
+  const set = PODCASTS[key];
+  if (!set) return;
+  if (set.tracks.length === 1) playTrack(key, 0); else podShelf(key);
 }
 document.addEventListener('click', (e) => {
   const f = e.target.closest && e.target.closest('[data-pod]');
@@ -7075,16 +7162,17 @@ const TRANSPORT = [
   { d: '12/19', who: 'Leo家 4 人', route: "郵輪碼頭 → L'Hospitalet 民宿", how: '碼頭計程車 1 輛', cost: '約 €25–30', st: 'todo', note: '碼頭現場搭。' },
   { d: '12/19–21', who: 'Leo家 4 人', route: '巴塞隆納市區（音樂宮、蒙特惠克山、市集）＋蒙特塞拉特', how: '地鐵／公車：每人一張 T-casual', cost: '每人 €13（10 趟）', st: 'decide',
     note: '最省：每人買一張 T-casual（1 區 10 趟 €13，每趟 €1.30），4 人共 €52，三天大概夠用。T-casual 一張只能一個人用。要多人共用一張的話是 T-familiar（8 趟 €11.50，每趟 €1.44，比較貴），適合剩幾趟不想多買時用。兩種都不能進機場站。L\'Hospitalet 在 1 區內。<br>蒙特塞拉特：從 Plaça d\'Espanya 搭 FGC R5 線（每小時一班）到山腳，再轉齒軌火車（Cremallera）或纜車（Aeri）上山。最省是分開買 R5 車票＋齒軌火車／纜車來回（約 €15／人）；Trans Montserrat 套票約 €50／人，含來回火車、上山和山上纜車，比較方便但比較貴。' },
-  { d: '12/22', who: 'Leo家 4 人', route: '巴塞隆納 → 塞維亞', how: '高鐵（18:38 抵達）', cost: '—', st: 'done', note: '已買好車票。' },
+  { d: '12/22', who: 'Leo家 4 人', route: '巴塞隆納 Sants → 馬德里 Atocha → 塞維亞 Santa Justa（中途在馬德里轉車）', how: 'AVE 03112：11:00 → 14:17（2 號車 16C，Confort）；AVE 02160：16:00 → 18:38（2 號車 16C，Confort）', cost: '—', st: 'done', note: '兩段車票都買好了。在馬德里 Atocha 有 1 小時 43 分可以轉車，月台看站內螢幕。' },
   { d: '12/22–25', who: 'Leo家 4 人', route: '塞維亞市區（大教堂、西班牙廣場、王宮、特里亞納）', how: '步行為主＋偶爾短程計程車', cost: '每趟約 €6–10', st: 'info', note: '去龍達和白色山城的票已經買好。' },
-  { d: '12/26', who: 'Leo家 4 人', route: '塞維亞民宿 → 瓜迪斯洞穴屋', how: '計程車（約 €350）或 火車＋接駁（約 €270）', cost: '€270–350', st: 'decide',
-    note: '建議計程車：4 個人只多約 €80，門口到門口、行李不用搬上搬下，約 3 小時；火車沒有直達，要轉車，加上到洞穴屋還要再叫車，總共約 5 小時。最省是 Alsa 巴士（約 €31／人起，4–5 小時），但要從 Plaza de Armas 巴士站出發。' },
+  { d: '12/26', who: 'Leo家 4 人', route: '塞維亞 Santa Justa → 格拉那達', how: 'Avant 08335：12:17 → 14:55', cost: '—', st: 'done', note: '火車票買好了。' },
+  { d: '12/26', who: 'Leo家 4 人', route: '格拉那達車站 → 瓜迪斯洞穴屋', how: '計程車，或請 Taxi Guadix 來接', cost: '約 €80', st: 'todo', note: '14:55 抵達格拉那達後再去瓜迪斯，車程約 1 小時。請提前用 WhatsApp 預約計程車，行李多，4 人一輛。' },
   { d: '12/27', who: 'Leo家 4 人', route: '瓜迪斯 ⇄ 格拉那達（14:30 阿罕布拉宮＋傍晚聖尼古拉斯觀景台）', how: '2 趟單程計程車，或請同一位司機定時接送', cost: '單程約 €80，來回約 €160–180', st: 'todo', note: '提前用 WhatsApp 跟 Taxi Guadix 預約。' },
   { d: '12/28', who: 'Leo家 4 人', route: '瓜迪斯荒漠 4x4 吉普車導覽', how: '在地合法 4x4 導覽（含接送）', cost: '約 €50–60／人', st: 'decide',
     note: '想看「紅色沙漠」：選 Gorafe 的 Los Coloraos（赤紅色的荒地地形）。<br>・Cuevas El Torriblanco（Gorafe）：Los Coloraos 路線 €50／人，約 4 小時，2–4 人，結束後才付錢（刷卡或現金）。<br>・Geopark Granada 4x4：Los Coloraos 短線 €50 起（約 3 小時）；Desierto y Toril 路線 €60 起（約 5 小時，看得比較多）；環線 €85 起。<br>・「好萊塢沙漠」是阿梅里亞的 Tabernas 沙漠（很多西部片在那裡拍），離瓜迪斯開車約 1 小時多，是另一個地方；Gorafe 的景色感覺很像，一天只選一個比較從容。' },
-  { d: '12/29', who: 'Leo家 4 人', route: '瓜迪斯洞穴屋 → 格拉那達 → 哥多華民宿', how: '格拉那達 → 哥多華：火車', cost: '—', st: 'done', note: '格拉那達到哥多華這段已經買好。瓜迪斯到格拉那達這段還要安排（計程車約 €80，或巴士）。' },
+  { d: '12/29', who: 'Leo家 4 人', route: '瓜迪斯洞穴屋 → 格拉那達巴士站', how: '計程車（要趕上 12:00 的巴士）', cost: '約 €80', st: 'todo', note: '巴士 12:00 開，建議 10:00 前從洞穴屋出發，提前預約計程車。' },
+  { d: '12/29', who: 'Leo家 4 人', route: '格拉那達巴士站 → 哥多華', how: 'Alsa 巴士：12:00 → 14:45', cost: '—', st: 'done', note: '巴士票買好了（是巴士，不是火車）。到哥多華後再前往民宿。' },
   { d: '12/29–30', who: 'Leo家 4 人', route: '哥多華市區（大清真寺、百花巷、羅馬橋）', how: '老城區全程步行', cost: '€0', st: 'info', note: '' },
-  { d: '12/31', who: 'Leo家 4 人', route: '哥多華 → 馬德里', how: '高鐵 AVE（約 1 小時 45 分）', cost: '約 €35–55／人', st: 'todo', note: '還沒訂到，請優先處理：跨年當天車票很搶，可以同時查 Renfe、Iryo、Ouigo。民宿 18:00 前要入住，最好下午 4 點前到馬德里。' },
+  { d: '12/31', who: 'Leo家 4 人', route: '哥多華 Julio Anguita → 馬德里 Atocha', how: 'AVE 02101：11:35 → 13:33', cost: '—', st: 'done', note: '車票買好了。馬德里民宿 18:00 前要入住，時間夠。' },
   { d: '12/31–1/6', who: 'Leo家 4 人', route: '馬德里市區（跨年、麗池公園、普拉多、三王節大遊行）', how: '地鐵＋步行：Tarjeta Multi 加值 10 次券', cost: '10 次 €7.30（每次約 €0.73）', st: 'info',
     note: '最划算：在地鐵站售票機買 2 張 Tarjeta Multi（每張 €2.50），各加值 10 次券（€7.30）。Multi 卡的 10 次券可以多人共用，進站時同一張卡刷 2 次就是 2 個人，用完再加值。2 張卡讓 4 個人分兩組也方便。進出機場站要另外補 €3。共用人數上限網路說法不一，買的時候可以問站務員。' },
   { d: '1/3', who: 'Leo家 4 人', route: '馬德里 ⇄ 塞哥維亞 一日遊', how: 'Renfe Avant 高鐵（28 分）＋車站搭 11 號公車到水道橋', cost: '高鐵來回約 €28／人，公車約 €2／人', st: 'todo', note: '週末很容易客滿，請提前上 Renfe 官網訂。' },
