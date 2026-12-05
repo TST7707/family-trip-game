@@ -1,14 +1,14 @@
 ﻿/* Offline support: keep the app and all content on the phone. */
-const CACHE = 'ftg-v2.20';
+const CACHE = 'ftg-v2.21';
 const SHELL = [
   './',
   'index.html',
   'app.css',
-  'app.css?v=2.20',
+  'app.css?v=2.21',
   'app.js',
-  'app.js?v=2.20',
+  'app.js?v=2.21',
   'pompeii-art.js',
-  'pompeii-art.js?v=2.20',
+  'pompeii-art.js?v=2.21',
   'pompeii-compare.html',
   'content.json',
   'preread.json',

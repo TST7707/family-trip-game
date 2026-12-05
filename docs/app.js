@@ -6884,15 +6884,97 @@ const PLAN = {
   ],
   '2026-12-20': [
     {
-      "text": "蒙特惠克山（Montjuïc）",
-      "spot": "蒙特惠克",
-      "q": "Montjuïc Barcelona",
-      "aside": "1992 年巴塞隆納奧運的主場館就在山上。推薦 Antony Beevor 的《西班牙內戰》（The Battle for Spain），了解這段歷史背景。"
+      "when": "07:30（如果很早起）",
+      "text": "早起散步吃西班牙早餐：Mass Café 或 Blessed Coffee Shop",
+      "tentative": true,
+      "maps": [
+        { "label": "Mass Café 地圖", "q": "Mass Café, Avinguda del Masnou 3, 08905 L'Hospitalet de Llobregat" },
+        { "label": "Blessed Coffee 地圖", "q": "Blessed Coffee Shop, Carrer d'Occident 40, L'Hospitalet de Llobregat" }
+      ],
+      "note": "如果很早起，07:30 出門散步吃個西班牙早餐，接著順路逛週日市集、買野餐食物帶回住宿地點，10:15 一起出門。"
     },
     {
-      "text": "加泰隆尼亞國家藝術博物館（MNAC）前看日落",
-      "q": "Museu Nacional d'Art de Catalunya",
-      "aside": "國家美術館所在的國家宮是 1929 年世界博覽會蓋的，館內的羅馬式教堂壁畫是世界最重要的收藏之一。門前的大台階是看日落、看城市的好地方。"
+      "when": "08:45（如果很早起）",
+      "text": "順路逛 Mercadillo de los Pajaritos 週日市集看熱鬧",
+      "tentative": true,
+      "maps": [
+        { "label": "週日市集地圖", "q": "Mercadillo de los Pajaritos, Avinguda del Torrent Gornal 21, 08905 L'Hospitalet de Llobregat" }
+      ],
+      "note": "在地人的週日早晨市集（Mercat dels Ocellets），就在住宿地點附近。"
+    },
+    {
+      "when": "09:15（如果很早起）",
+      "text": "走去 24h bcn 超市或路上麵包坊買野餐食物帶回住宿地點，10:15 一起出門",
+      "tentative": true,
+      "maps": [
+        { "label": "24h bcn 地圖", "q": "24h bcn, Carrer de Barcelona 69, L'Hospitalet de Llobregat" }
+      ]
+    },
+    {
+      "when": "10:15",
+      "text": "從住宿地點出發 → 前往 FGC L'Hospitalet - Av. Carrilet 站",
+      "maps": [
+        { "label": "Av. Carrilet 站地圖", "q": "L'Hospitalet - Av. Carrilet FGC" }
+      ],
+      "note": "從 Avinguda d'Isabel la Catòlica 65 步行約 10–15 分鐘（或搭地鐵 L1 線一站從 Can Serra／Florida 到 Av. Carrilet）。記得在站內自動售票機買好票（直接買到 Montserrat 的火車＋齒軌或纜車聯票最方便）。"
+    },
+    {
+      "when": "10:42",
+      "text": "搭乘 FGC 火車 R5 線前往蒙特塞拉特（往 Manresa 方向）",
+      "q": "L'Hospitalet - Av. Carrilet FGC",
+      "note": "週日每小時一班，10:36 從 Plaça Espanya 發車，10:42 抵達 Av. Carrilet。"
+    },
+    {
+      "when": "11:41",
+      "text": "轉乘齒軌火車（Cremallera）或空中纜車（Aeri）上山",
+      "maps": [
+        { "label": "空中纜車站地圖", "q": "Montserrat-Aeri, Monistrol de Montserrat" },
+        { "label": "齒軌車站地圖", "q": "Monistrol de Montserrat FGC" }
+      ],
+      "note": "空中纜車（Aeri）：11:37 抵達 Montserrat-Aeri 站，5 分鐘直達山上。齒軌火車（Cremallera）：11:41 抵達 Monistrol de Montserrat 站，轉乘 11:48 的齒軌火車，約 12:08 抵達修道院。"
+    },
+    {
+      "when": "12:15",
+      "text": "午餐＆逛修道院前小農市集、修道院廣場與十字架觀景台",
+      "spot": "蒙特塞拉特",
+      "maps": [
+        { "label": "修道院廣場地圖", "q": "Plaça de Santa Maria, Abadia de Montserrat" },
+        { "label": "十字架觀景台地圖", "q": "Mirador de la Creu, Montserrat" }
+      ],
+      "note": "上山剛好中午，先解決午餐（修道院旁有自助餐廳、咖啡廳，或買小農市集的起司、無花果麵包配自備簡餐）。吃飽後在修道院廣場（Plaça de Santa Maria）與十字架觀景台（Mirador de la Creu）散步拍照。"
+    },
+    {
+      "when": "13:45",
+      "text": "參拜黑面聖母（La Moreneta）",
+      "maps": [
+        { "label": "聖母大教堂地圖", "q": "Basílica de Santa Maria de Montserrat" }
+      ],
+      "note": "下午團體客變少，這時候進入大教堂參拜黑面聖母最順暢（強烈建議出發前先在蒙特塞拉特修道院官網預約此時段的參拜票，省去現場排隊時間）。"
+    },
+    {
+      "when": "15:15",
+      "text": "前往大教堂排隊入座",
+      "maps": [
+        { "label": "聖母大教堂地圖", "q": "Basílica de Santa Maria de Montserrat" }
+      ],
+      "note": "聖誕音樂會免費入場、不對號入座，週日下午人潮多，建議提前 35–45 分鐘進教堂找好位子順便休息暖身。"
+    },
+    {
+      "when": "16:00",
+      "text": "【蒙特塞拉特音樂節壓軸】2026 聖誕音樂會《El nostre Nadal》",
+      "maps": [
+        { "label": "聖母大教堂地圖", "q": "Basílica de Santa Maria de Montserrat" }
+      ],
+      "note": "地點：蒙特塞拉特聖母大教堂（Basílica de Santa Maria de Montserrat），免費入場（不對號入座），預計約 17:00–17:15 結束。",
+      "aside": "2026 年蒙特塞拉特音樂節壓軸聖誕音樂會，演出作曲家 Francesc Civil 的作品《El nostre Nadal》（我們的聖誕節）。由享譽國際的蒙特塞拉特男童合唱團（Escolania de Montserrat）與 Terrassa 48 室內樂團（Orquestra de Cambra Terrassa 48）共同呈獻，精選加泰隆尼亞最經典的傳統聖誕聖歌，包括《鳥兒之歌》（El cant dels ocells）、《十二聲鐘響》（Les dotze van tocant）、《冰封十二月》（El desembre congelat）、《聖母》（La Mare de Déu）與《約瑟與瑪麗亞》（Josep i Maria）等，在聖誕佳節前夕於聖山教堂帶來兼具文化與靈性的演出。"
+    },
+    {
+      "when": "17:30",
+      "text": "下山返回 L'Hospitalet - Av. Carrilet（約 19:00 前後回到住宿地點附近）",
+      "maps": [
+        { "label": "Av. Carrilet 站地圖", "q": "L'Hospitalet - Av. Carrilet FGC" }
+      ],
+      "note": "音樂會一結束就跟著人潮去搭下山交通工具（注意：12 月週日空中纜車末班車為 18:15，齒軌火車末班車通常在 18:15–19:15 之間）。下山轉乘 R5 火車直接坐回 L'Hospitalet - Av. Carrilet 站（比坐到 Plaça Espanya 早 6 分鐘下車），預計 19:00 前後回到住宿地點附近。"
     }
   ],
   '2026-12-21': [
@@ -6900,6 +6982,16 @@ const PLAN = {
       "text": "蘭布拉大道、博蓋利亞傳統市場採買水果火腿",
       "q": "Mercat de la Boqueria Barcelona",
       "aside": "歐洲最有名的市場之一，現在的鐵棚屋頂是 1914 年加上去的。越往裡面走，價錢越合理，記得禮讓真的來買菜的人。"
+    },
+    {
+      "text": "蒙特惠克山（Montjuïc）與加泰隆尼亞國家藝術博物館（MNAC）前看日落",
+      "spot": "蒙特惠克",
+      "maps": [
+        { "label": "蒙特惠克地圖", "q": "Montjuïc Barcelona" },
+        { "label": "MNAC 地圖", "q": "Museu Nacional d'Art de Catalunya" }
+      ],
+      "note": "MNAC 館內週一休館，館前大台階看日落與城市全景照常開放。",
+      "aside": "1992 年巴塞隆納奧運的主場館就在山上；國家美術館所在的國家宮是 1929 年世界博覽會蓋的，門前大台階是看日落、看城市的好地方。推薦 Antony Beevor 的《西班牙內戰》（The Battle for Spain），了解這段歷史背景。"
     },
     {
       "text": "整理行李，準備搭 AVE 高鐵南下安達魯西亞",
@@ -6948,14 +7040,20 @@ const PLAN = {
   ],
   '2026-12-25': [
     {
-      "text": "【聖誕節】塞維亞古城聖誕悠閒漫步、特里亞納區（Triana）",
-      "q": "Triana Sevilla",
-      "aside": "河對岸過去住著水手、陶工和吉普賽人，是佛朗明哥的搖籃之一，也是塞維亞磁磚的產地。麥哲倫船隊的很多水手來自這一區。"
+      "when": "07:50 集合",
+      "text": "【聖誕節已確認一日遊】龍達與白色山城（Ronda & Pueblos Blancos）",
+      "maps": [
+        { "label": "會面點地圖", "q": "Teatro de la Maestranza, Paseo de Cristóbal Colón, 41001 Sevilla, España" }
+      ],
+      "note": "早上 07:50 一定要抵達會面點：Frente al Teatro de la Maestranza, P.º de Cristóbal Colón, 775, Casco Antiguo, 41001 Sevilla, España 集合（票已買好，上車可以繼續睡）。",
+      "aside": "龍達（Ronda）座落在深逾百公尺的塔霍峽谷（El Tajo）峭壁上，由壯麗的新橋（Puente Nuevo）連接新舊城區；沿途走訪安達魯西亞山間白牆紅瓦的「白色山城」（Pueblos Blancos），海明威與里爾克都曾流連於此。"
     },
     {
-      "text": "欣賞一場熱情純粹的安達魯西亞佛朗明哥吉他舞蹈演出",
-      "q": "Flamenco Sevilla",
-      "aside": "佛朗明哥在 2010 年列入聯合國人類非物質文化遺產。它原本是被排擠的窮人唱給自己聽的歌，所以常常帶著悲傷。"
+      "when": "晚上（視體力）",
+      "text": "返回塞維亞後悠閒散步特里亞納區（Triana）或欣賞佛朗明哥演出",
+      "tentative": true,
+      "q": "Triana Sevilla",
+      "aside": "河對岸過去住著水手、陶工和吉普賽人，是佛朗明哥的搖籃之一，也是塞維亞磁磚的產地。麥哲倫船隊的很多水手來自這一區。佛朗明哥在 2010 年列入聯合國人類非物質文化遺產。"
     }
   ],
   '2026-12-26': [
@@ -7182,10 +7280,11 @@ const TRANSPORT = [
   { d: '12/13–18', who: '7 人', route: '郵輪靠港：馬賽、熱那亞、拿坡里／龐貝、巴勒摩、突尼斯', how: '碼頭接駁車＋步行／區間火車／當地排班車', cost: '依港口', st: 'info', note: '各港口的路線看「郵輪」頁。' },
   { d: '12/19', who: 'Disen家 3 人', route: '郵輪碼頭 → 巴塞隆納機場 T1', how: '碼頭計程車直達機場', cost: '約 €46（固定價）', st: 'todo', note: '碼頭有排班計程車，可以現場搭。' },
   { d: '12/19', who: 'Leo家 4 人', route: "郵輪碼頭 → L'Hospitalet 民宿", how: '碼頭計程車 1 輛', cost: '約 €25–30', st: 'todo', note: '碼頭現場搭。' },
-  { d: '12/19–21', who: 'Leo家 4 人', route: '巴塞隆納市區（音樂宮、蒙特惠克山、市集）＋蒙特塞拉特', how: '地鐵／公車：每人一張 T-casual', cost: '每人 €13（10 趟）', st: 'decide',
-    note: '最省：每人買一張 T-casual（1 區 10 趟 €13，每趟 €1.30），4 人共 €52，三天大概夠用。T-casual 一張只能一個人用。要多人共用一張的話是 T-familiar（8 趟 €11.50，每趟 €1.44，比較貴），適合剩幾趟不想多買時用。兩種都不能進機場站。L\'Hospitalet 在 1 區內。<br>蒙特塞拉特：從 Plaça d\'Espanya 搭 FGC R5 線（每小時一班）到山腳，再轉齒軌火車（Cremallera）或纜車（Aeri）上山。最省是分開買 R5 車票＋齒軌火車／纜車來回（約 €15／人）；Trans Montserrat 套票約 €50／人，含來回火車、上山和山上纜車，比較方便但比較貴。' },
+  { d: '12/19–21', who: 'Leo家 4 人', route: '巴塞隆納市區（音樂宮、蒙特惠克山、市集）＋12/20 蒙特塞拉特', how: '市區 T-casual；12/20 10:42 從 Av. Carrilet 搭 FGC R5＋齒軌或纜車聯票', cost: '市區每人 €13（10 趟）；上山約 €15–50／人', st: 'decide',
+    note: '市區最省：每人買一張 T-casual（1 區 10 趟 €13，每趟 €1.30），4 人共 €52，三天大概夠用。T-casual 一張只能一個人用。要多人共用一張的話是 T-familiar（8 趟 €11.50，每趟 €1.44，比較貴）。兩種都不能進機場站。L\'Hospitalet 在 1 區內。<br>12/20（日）蒙特塞拉特：10:15 從住宿地點出發到 FGC L\'Hospitalet - Av. Carrilet 站，站內售票機買火車＋齒軌（Cremallera）或空中纜車（Aeri）聯票，搭 10:42 R5 上山；16:00 聽聖誕音樂會，17:30 下山（12 月週日纜車末班 18:15、齒軌約 18:15–19:15），搭 R5 回 Av. Carrilet。' },
   { d: '12/22', who: 'Leo家 4 人', route: '巴塞隆納 Sants → 馬德里 Atocha → 塞維亞 Santa Justa（中途在馬德里轉車）', how: 'AVE 03112：11:00 → 14:17（2 號車 16C，Confort）；AVE 02160：16:00 → 18:38（2 號車 16C，Confort）', cost: '—', st: 'done', note: '兩段車票都買好了。在馬德里 Atocha 有 1 小時 43 分可以轉車，月台看站內螢幕。' },
-  { d: '12/22–25', who: 'Leo家 4 人', route: '塞維亞市區（大教堂、西班牙廣場、王宮、特里亞納）', how: '步行為主＋偶爾短程計程車', cost: '每趟約 €6–10', st: 'info', note: '去龍達和白色山城的票已經買好。' },
+  { d: '12/22–24', who: 'Leo家 4 人', route: '塞維亞市區（大教堂、西班牙廣場、王宮、特里亞納）', how: '步行為主＋偶爾短程計程車', cost: '每趟約 €6–10', st: 'info', note: '老城多數景點步行可達。' },
+  { d: '12/25', who: 'Leo家 4 人', route: '塞維亞 ⇄ 龍達與白色山城一日遊', how: '已預訂一日遊巴士（07:50 集合，車上可繼續睡）', cost: '—', st: 'done', note: '票已經買好。早上 07:50 務必抵達會面點：Frente al Teatro de la Maestranza, P.º de Cristóbal Colón, 775, Casco Antiguo, 41001 Sevilla, España。' },
   { d: '12/26', who: 'Leo家 4 人', route: '塞維亞 Santa Justa → 格拉那達', how: 'Avant 08335：12:17 → 14:55', cost: '—', st: 'done', note: '火車票買好了。' },
   { d: '12/26', who: 'Leo家 4 人', route: '格拉那達車站 → 瓜迪斯洞穴屋', how: '計程車，或請 Taxi Guadix 來接', cost: '約 €80', st: 'todo', note: '14:55 抵達格拉那達後再去瓜迪斯，車程約 1 小時。請提前用 WhatsApp 預約計程車，行李多，4 人一輛。' },
   { d: '12/27', who: 'Leo家 4 人', route: '瓜迪斯 ⇄ 格拉那達（14:30 阿罕布拉宮＋傍晚聖尼古拉斯觀景台）', how: '2 趟單程計程車，或請同一位司機定時接送', cost: '單程約 €80，來回約 €160–180', st: 'todo', note: '提前用 WhatsApp 跟 Taxi Guadix 預約。' },
@@ -7239,7 +7338,9 @@ route('/trip', () => {
     const body = items.map((it) => {
       const sid = spotIdByTitle(it.spot);
       const chips = [it.who === 'trio' ? '<span class="chip plan">Disen家</span>' : it.who === 'leo' ? '<span class="chip plan">Leo家</span>' : '', it.tentative ? '<span class="chip">未定／推薦</span>' : ''].join(' ');
-      const mapBtn = it.q ? `<a class="btn small ghost" href="${esc(mapUrl(it.q))}" target="_blank" rel="noopener">地圖</a>` : '';
+      const mapBtn = (it.maps && it.maps.length)
+        ? it.maps.map((m) => `<a class="btn small ghost" href="${esc(mapUrl(m.q))}" target="_blank" rel="noopener">${esc(m.label || '地圖')}</a>`).join('')
+        : (it.q ? `<a class="btn small ghost" href="${esc(mapUrl(it.q))}" target="_blank" rel="noopener">地圖</a>` : '');
       const cardBtn = sid ? `<a class="btn small ghost" href="#/card/${sid}">任務卡</a>` : '';
       const aside = it.aside ? `<details class="aside"><summary>延伸賞析</summary><p>${esc(it.aside).replace(/\n/g, '<br>')}</p></details>` : '';
       return `<li><div class="plan-main">${it.when ? `<span class="sub">${esc(it.when)}</span> ` : ''}<b>${esc(it.text)}</b> ${chips}${it.note ? `<div class="sub">${esc(it.note)}</div>` : ''}${aside}</div>
