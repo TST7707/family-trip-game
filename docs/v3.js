@@ -34,11 +34,11 @@ window.v3TopNav = function () {
   const dark = currentThemeMode() === 'dark';
   return `<div class="v3-topbar">
     <button type="button" class="v3-search-btn" id="v3-open-search" aria-label="搜尋全站">
-      <span>🔍</span><span>搜尋行程、地點、車票、音檔…</span>
+      <span>🔍</span><span class="v3-stxt">搜尋行程、地點、美食、音檔…</span>
     </button>
     <a class="v3-icon-btn" href="#/pokedex/date" title="連續打卡與每日蒐集" style="color:var(--warn)">🔥${getStreak()}</a>
     <button type="button" class="v3-icon-btn" id="v3-theme-btn" title="切換暖紙／深色模式" aria-label="切換暖紙或深色模式">${dark ? '☀️' : '🌙'}</button>
-    <a class="v3-icon-btn" href="#/me" title="個人設定與同步">👤 ${esc((S.player || '我').slice(0, 6))}</a>
+    <a class="v3-icon-btn" href="#/me" title="個人設定與同步">👤<span class="v3-pname"> ${esc((S.player || '我').slice(0, 5))}</span></a>
   </div>`;
 };
 
@@ -173,46 +173,67 @@ function playCustomAudio(src, label) {
 }
 
 let picassoActiveRoom = 'intro-1';
+let picassoViewMode = 'rooms'; // 'rooms' | 'allmusic'
 const picassoRoomMode = {}; // roomId -> 'guide' | 'music'
 
 function renderPicassoGallery(roomId) {
   if (roomId && PICASSO_ROOMS.some((r) => r.id === roomId)) picassoActiveRoom = roomId;
   const curSrc = (POD.audio && !POD.audio.paused && POD.key === '__custom__') ? POD.customSrc : '';
-  const navTabs = PICASSO_ROOMS.map((r) => {
-    const on = r.id === picassoActiveRoom;
-    return `<button type="button" class="p-room-tab${on ? ' on' : ''}" data-proom="${r.id}" style="${on ? 'background:' + r.color : ''}">${esc(r.room)}</button>`;
-  }).join('');
+  const totalMusic = PICASSO_ROOMS.reduce((acc, r) => acc + r.music.length, 0);
 
-  const cards = PICASSO_ROOMS.map((r) => {
-    const mode = picassoRoomMode[r.id] || 'guide';
-    const guidePlaying = curSrc === r.guide.src;
-    const guideHtml = `<button type="button" class="p-track-btn${guidePlaying ? ' playing' : ''}" data-play-src="${esc(r.guide.src)}" data-play-label="🎙️ ${esc(r.room)}｜${esc(r.title)}">
-      <div class="p-swatch${guidePlaying ? ' playing' : ''}" style="background:${r.color}">${guidePlaying ? '❚❚' : '▶'}</div>
-      <div class="p-track-meta"><b>${esc(r.guide.title)}</b><span>${esc(r.guide.desc)}</span></div>
-    </button>`;
-    const musicHtml = r.music.map((m) => {
-      const mp = curSrc === m.src;
-      return `<button type="button" class="p-track-btn${mp ? ' playing' : ''}" data-play-src="${esc(m.src)}" data-play-label="🎻 ${esc(r.room)}｜${esc(m.title)}">
-        <div class="p-swatch${mp ? ' playing' : ''}" style="background:${r.color}">${mp ? '❚❚' : '♪'}</div>
-        <div class="p-track-meta"><b>${esc(m.title)}</b><span>${esc(m.composer)} — ${esc(m.why)}</span></div>
-      </button>`;
-    }).join('');
-
-    return `<section class="p-room-card" id="pr-${r.id}">
-      <div class="p-room-head" style="background:${r.color}">
-        <div><div class="p-room-badge">${esc(r.period)} · ${esc(r.room)}</div><h3>${esc(r.title)}</h3></div>
-        <span class="chip" style="background:rgba(255,255,255,.18);color:#fff;border:0">1 導覽 · ${r.music.length} 配樂</span>
-      </div>
-      <div class="p-room-body">
-        <p class="sub" style="margin:0">${esc(r.subtitle)}</p>
-        <div class="p-mode-seg">
-          <button type="button" class="p-mode-btn${mode === 'guide' ? ' on' : ''}" data-pmode="${r.id}:guide">🎙️ 聽展間導覽故事</button>
-          <button type="button" class="p-mode-btn${mode === 'music' ? ' on' : ''}" data-pmode="${r.id}:music">🎻 聽呼應配樂 (${r.music.length})</button>
+  let bodyHtml = '';
+  if (picassoViewMode === 'allmusic') {
+    bodyHtml = `<p class="sub" style="margin:0 0 10px">全部 <b>${totalMusic}</b> 首呼應畢卡索各展廳與人生歷程的氛圍配樂，依參觀順序排列：</p>` +
+      PICASSO_ROOMS.map((r) => `<div class="p-room-card">
+        <div class="p-room-head" style="background:${r.color};padding:10px 14px">
+          <div><div class="p-room-badge">${esc(r.room)} · ${esc(r.period)}</div><h3 style="font-size:17px">${esc(r.title)}</h3></div>
+          <span class="chip" style="background:rgba(255,255,255,.18);color:#fff;border:0">${r.music.length} 首</span>
         </div>
-        <div class="stack">${mode === 'guide' ? guideHtml : musicHtml}</div>
-      </div>
-    </section>`;
-  }).join('');
+        <div class="p-room-body" style="padding:12px 14px;gap:8px">${r.music.map((m) => {
+          const mp = curSrc === m.src;
+          return `<button type="button" class="p-track-btn${mp ? ' playing' : ''}" data-play-src="${esc(m.src)}" data-play-label="🎻 ${esc(r.room)}｜${esc(m.title)}">
+            <div class="p-swatch${mp ? ' playing' : ''}" style="background:${r.color}">${mp ? '❚❚' : '♪'}</div>
+            <div class="p-track-meta"><b>${esc(m.title)}</b><span>${esc(m.composer)} — ${esc(m.why)}</span></div>
+          </button>`;
+        }).join('')}</div>
+      </div>`).join('');
+  } else {
+    const navTabs = PICASSO_ROOMS.map((r) => {
+      const on = r.id === picassoActiveRoom;
+      return `<button type="button" class="p-room-tab${on ? ' on' : ''}" data-proom="${r.id}" style="${on ? 'background:' + r.color : ''}">${esc(r.room)}</button>`;
+    }).join('');
+    const cards = PICASSO_ROOMS.map((r) => {
+      const mode = picassoRoomMode[r.id] || 'guide';
+      const guidePlaying = curSrc === r.guide.src;
+      const guideHtml = `<button type="button" class="p-track-btn${guidePlaying ? ' playing' : ''}" data-play-src="${esc(r.guide.src)}" data-play-label="🎙️ ${esc(r.room)}｜${esc(r.title)}">
+        <div class="p-swatch${guidePlaying ? ' playing' : ''}" style="background:${r.color}">${guidePlaying ? '❚❚' : '▶'}</div>
+        <div class="p-track-meta"><b>${esc(r.guide.title)}</b><span>${esc(r.guide.desc)}</span></div>
+      </button>`;
+      const musicHtml = r.music.map((m) => {
+        const mp = curSrc === m.src;
+        return `<button type="button" class="p-track-btn${mp ? ' playing' : ''}" data-play-src="${esc(m.src)}" data-play-label="🎻 ${esc(r.room)}｜${esc(m.title)}">
+          <div class="p-swatch${mp ? ' playing' : ''}" style="background:${r.color}">${mp ? '❚❚' : '♪'}</div>
+          <div class="p-track-meta"><b>${esc(m.title)}</b><span>${esc(m.composer)} — ${esc(m.why)}</span></div>
+        </button>`;
+      }).join('');
+      return `<section class="p-room-card" id="pr-${r.id}">
+        <div class="p-room-head" style="background:${r.color}">
+          <div><div class="p-room-badge">${esc(r.period)} · ${esc(r.room)}</div><h3>${esc(r.title)}</h3></div>
+          <span class="chip" style="background:rgba(255,255,255,.18);color:#fff;border:0">1 導覽 · ${r.music.length} 配樂</span>
+        </div>
+        <div class="p-room-body">
+          <p class="sub" style="margin:0">${esc(r.subtitle)}</p>
+          <div class="p-mode-seg">
+            <button type="button" class="p-mode-btn${mode === 'guide' ? ' on' : ''}" data-pmode="${r.id}:guide">🎙️ 聽展間導覽故事</button>
+            <button type="button" class="p-mode-btn${mode === 'music' ? ' on' : ''}" data-pmode="${r.id}:music">🎻 聽呼應配樂 (${r.music.length})</button>
+          </div>
+          <div class="stack">${mode === 'guide' ? guideHtml : musicHtml}</div>
+        </div>
+      </section>`;
+    }).join('');
+    bodyHtml = `<p class="sub" style="margin:0 0 6px">點選展間快速跳轉（共 7 支展間故事＋${totalMusic} 首配樂）：</p>
+      <div class="p-room-nav">${navTabs}</div>${cards}`;
+  }
 
   const pCard = CARD['barcelona-s11'];
   view(`${back('#/day/2026-12-10', '回到 12/10 行程')}
@@ -220,18 +241,22 @@ function renderPicassoGallery(roomId) {
       <div class="cubist-hero-in">
         <div class="kicker" style="color:#E39B2D;margin-top:0">MUSEU PICASSO BARCELONA · 12/10 16:00</div>
         <h1>畢卡索博物館・立體派雙軌導覽館</h1>
-        <p>五座中世紀哥德宮殿、16 間展廳。每一個展區都可以自由切換「🎙️ 聽展間故事」或「🎻 聽呼應人生歷程的配樂」，陪你走完畢卡索從少年天才到打碎宮女的一生。</p>
+        <p>五座中世紀哥德宮殿、16 間展廳。每展區皆可自由切換「🎙️ 聽故事」或「🎻 聽配樂」，完整收錄全部 7 支導覽與 ${totalMusic} 首呼應人生歷程曲目。</p>
         <div class="row" style="margin-top:12px">
           <a class="btn small" href="${esc(mapUrl('Museu Picasso Barcelona'))}" target="_blank" rel="noopener">📍 博物館地圖</a>
           ${pCard ? `<a class="btn small ghost" style="color:#fff;border-color:rgba(255,255,255,.55)" href="#/card/barcelona-s11">🎯 畢卡索景點任務卡</a>` : ''}
         </div>
       </div>
     </div>
-    <p class="sub" style="margin:0 0 6px">點選展間快速跳轉（音檔採線上串流播放，不佔手機空間）：</p>
-    <div class="p-room-nav">${navTabs}</div>
-    ${cards}
+    <div class="p-mode-seg" style="margin:0 0 12px">
+      <button type="button" class="p-mode-btn${picassoViewMode === 'rooms' ? ' on' : ''}" id="p-view-rooms">🖼️ 依展間導覽（故事／配樂）</button>
+      <button type="button" class="p-mode-btn${picassoViewMode === 'allmusic' ? ' on' : ''}" id="p-view-music">🎻 全部 ${totalMusic} 首氛圍歌單一覽</button>
+    </div>
+    ${bodyHtml}
     ${pCard ? window.v3TravelBookHtml(pCard) : ''}`);
 
+  $('#p-view-rooms').onclick = () => { picassoViewMode = 'rooms'; renderPicassoGallery(picassoActiveRoom); };
+  $('#p-view-music').onclick = () => { picassoViewMode = 'allmusic'; renderPicassoGallery(picassoActiveRoom); };
   $$('[data-proom]').forEach((b) => b.onclick = () => {
     picassoActiveRoom = b.dataset.proom;
     $$('[data-proom]').forEach((x) => {
@@ -260,6 +285,250 @@ function renderPicassoGallery(roomId) {
 }
 route('/picasso', () => renderPicassoGallery());
 route('/picasso/:room', (room) => renderPicassoGallery(room));
+
+/* ---------- 3B. 阿爾罕布拉宮・11 站摩爾紅堡語音導覽館（#/alhambra） ---------- */
+const ALHAMBRA_STOPS = [
+  { n: '01', zone: '入園序幕・紅堡全景', title: '宿敵下不了手的阿爾罕布拉宮', src: 'pod/alhambra/01.m4a', q: 'Alhambra Granada', desc: '為什麼基督教雙王攻下格拉那達後，不但沒有拆毀這座伊斯蘭王宮，反而傾全力保存它？進場前先聽這段序幕。' },
+  { n: '02', zone: '阿爾卡薩巴要塞（Alcazaba）', title: '阿爾罕布拉宮的戰爭機器與鐘聲', src: 'pod/alhambra/02.m4a', q: 'Alcazaba Alhambra Granada', desc: '走上紅堡最古老的軍事堡壘與守望塔（Torre de la Vela），聽這座要塞如何用防禦設計與鐘聲守護全城。' },
+  { n: '03', zone: '查理五世宮（Palacio de Carlos V）', title: '阿爾罕布拉宮的四百年爛尾樓', src: 'pod/alhambra/03.m4a', q: 'Palacio de Carlos V Alhambra', desc: '外方內圓的文藝復興巨型石造宮殿，為何蓋在摩爾紅堡心臟卻四百年沒蓋完屋頂？' },
+  { n: '04', zone: '奈斯爾宮・梅蘇瓦爾宮（Mexuar）', title: '阿爾罕布拉宮的文字迷彩', src: 'pod/alhambra/04.m4a', q: 'Palacios Nazaríes Alhambra', desc: '踏進 14:30 預約入場的奈斯爾宮！滿牆看似花紋的雕刻其實藏著成千上萬句阿拉伯文書法密碼。' },
+  { n: '05', zone: '桃金孃中庭＆科馬雷斯宮（Comares）', title: '阿爾罕布拉宮的建築心理戰', src: 'pod/alhambra/05.m4a', q: 'Patio de los Arrayanes Alhambra', desc: '倒映著高塔的水池、光影的明暗安排與大使廳的七重天穹——蘇丹如何用空間設計震懾外國使節？' },
+  { n: '06', zone: '獅子庭院（Patio de los Leones）', title: '六百年靜止噴泉', src: 'pod/alhambra/06.m4a', q: 'Patio de los Leones Alhambra', desc: '站在十二頭大理石獅子托起的噴泉前，解開不用馬達卻能精準計時、水流永不溢出的水利神話。' },
+  { n: '07', zone: '諸王廳（Sala de los Reyes）', title: '阿爾罕布拉宮的基督教騎士', src: 'pod/alhambra/07.m4a', q: 'Sala de los Reyes Alhambra', desc: '伊斯蘭宮殿裡竟然藏著基督教騎士與愛情故事的彩繪皮革穹頂？抬頭細看這段罕見的跨文化交會。' },
+  { n: '08', zone: '兩姐妹廳（Sala de las Dos Hermanas）', title: '阿爾罕布拉宮的失重蜂巢穹頂', src: 'pod/alhambra/08.m4a', q: 'Sala de las Dos Hermanas Alhambra', desc: '由超過五千塊石膏鐘乳石（Muqarnas）拼出的星形穹頂，陽光移動時彷彿整座天花板漂浮在半空中。' },
+  { n: '09', zone: '帕塔爾花園＆貴婦塔（El Partal）', title: '貴婦塔穹頂竟在柏林', src: 'pod/alhambra/09.m4a', q: 'Torre de las Damas Alhambra', desc: '走出奈斯爾宮來到水池與花園，聽貴婦塔珍貴的彩繪木雕穹頂怎麼流落到德國柏林博物館的奇案。' },
+  { n: '10', walk: true, zone: '🚶 過渡步道導覽（前往第 11 站途中邊走邊聽）', title: '幾何對寫實木雕', src: 'pod/alhambra/10.m4a', q: 'Paseo de los Cipreses Alhambra', desc: '從第 9 站帕塔爾花園走向第 11 站赫內拉利費夏宮的林蔭步道上收聽！帶你對比伊斯蘭幾何雕花與西方寫實木雕的美學差異，銜接下一站。' },
+  { n: '11', zone: '赫內拉利費夏宮＆花園（Generalife）', title: '赫內拉利費宮修復爭議', src: 'pod/alhambra/11.m4a', q: 'Generalife Alhambra Granada', desc: '在流水交織的蘇丹夏宮花園畫下句點——我們眼前看到的浪漫花園，有多少是 14 世紀原貌、有多少是近代修復的想像？' }
+];
+
+function renderAlhambraGallery() {
+  const curSrc = (POD.audio && !POD.audio.paused && POD.key === '__custom__') ? POD.customSrc : '';
+  const stopsHtml = ALHAMBRA_STOPS.map((s) => {
+    const playing = curSrc === s.src;
+    return `<article class="alh-stop${s.walk ? ' walk' : ''}">
+      <div class="alh-stop-top">
+        <span class="alh-num">${s.walk ? '🚶 過渡 ' + s.n + ' → 11' : 'STOP ' + s.n}</span>
+        <span class="alh-zone">${esc(s.zone)}</span>
+      </div>
+      <div class="alh-title">${esc(s.title)}</div>
+      <div class="tcard-note">${esc(s.desc)}</div>
+      <div class="tcard-actions">
+        <button type="button" class="btn small${playing ? '' : ' ghost'}" style="${playing ? 'background:#8E3524;color:#fff;border-color:#8E3524' : ''}" data-alh-play="${esc(s.src)}" data-alh-lbl="🕌 ${s.n}｜${esc(s.title)}">${playing ? '❚❚ 暫停導覽' : '▶ 播放語音導覽'}</button>
+        <a class="btn small ghost" href="${esc(mapUrl(s.q))}" target="_blank" rel="noopener">📍 景點位置</a>
+      </div>
+    </article>`;
+  }).join('');
+
+  const aCard = CARD['guadix-s3'];
+  view(`${back('#/day/2026-12-27', '回到 12/27 行程')}
+    <div class="alh-hero">
+      <div class="alh-hero-in">
+        <div class="kicker" style="color:#E39B2D;margin-top:0">LA ALHAMBRA · 12/27 14:30 PALACIOS NAZARÍES</div>
+        <h1>阿爾罕布拉宮・11 站深度語音導覽館</h1>
+        <p>依現場參觀動線排列全部 11 站語音導覽；其中第 10 站《幾何對寫實木雕》專為從貴婦塔散步前往第 11 站赫內拉利費宮的過渡路段設計。</p>
+        <div class="row" style="margin-top:12px">
+          <a class="btn small" href="${esc(mapUrl('Alhambra Granada'))}" target="_blank" rel="noopener">📍 紅堡地圖</a>
+          ${aCard ? `<a class="btn small ghost" style="color:#fff;border-color:rgba(255,255,255,.55)" href="#/card/guadix-s3">🎯 阿爾罕布拉景點任務卡</a>` : ''}
+        </div>
+      </div>
+    </div>
+    ${stopsHtml}
+    ${aCard ? window.v3TravelBookHtml(aCard) : ''}`);
+
+  $$('[data-alh-play]').forEach((b) => b.onclick = () => {
+    playCustomAudio(b.dataset.alhPlay, b.dataset.alhLbl);
+    const y = window.scrollY;
+    setTimeout(() => { renderAlhambraGallery(); window.scrollTo(0, y); }, 120);
+  });
+  if (aCard) window.v3BindTravelBook(aCard);
+  return 'explore';
+}
+route('/alhambra', () => renderAlhambraGallery());
+
+/* ---------- 3C. 巴塞隆納美食甜點＆伴手禮地圖指南（#/bcn-guide） ---------- */
+const BCN_GUIDE = [
+  // 1. 西班牙料理、Tapas 與餐酒館
+  { id: 'vinitus', cat: 'tapas', area: 'eixample', areaName: 'Eixample 擴展區', name: 'Vinitus', rate: '4.5', price: '€20–€30', hours: '營業至 01:00',
+    must: '鵝肝小牛排（熟度煎得最剛好）、龍蝦飯（常為每日精選）、白酒',
+    desc: '許多人心目中的巴塞隆納西班牙料理第一名，上菜熱度夠，與 Ciutat Comtal、Cerveceria Catalana 同屬一集團、菜單相似，挑不用排隊的分店即可。',
+    branches: [
+      { label: '本店地圖 (Consell de Cent 333)', q: 'Vinitus, Carrer del Consell de Cent, 333, Barcelona' },
+      { label: '分店地圖 (Aragó 282)', q: 'Vinitus, Carrer d\'Aragó, 282, Barcelona' }
+    ] },
+  { id: 'ciutat', cat: 'tapas', area: 'eixample', areaName: 'Eixample 擴展區', name: 'Ciutat Comtal', rate: '4.4', price: '€20–€30', hours: '營業至 01:00',
+    must: 'Beef tenderloin montadito with foie（鵝肝小牛排 Tapas）',
+    desc: '市中心人氣極高的經典 Tapas 餐廳，地點就在蘭布拉加泰隆尼亞大道上。',
+    branches: [{ label: '餐廳地圖 (Rambla de Catalunya 18)', q: 'Ciutat Comtal, Rambla de Catalunya, 18, Barcelona' }] },
+  { id: 'catalana', cat: 'tapas', area: 'eixample', areaName: 'Eixample 擴展區', name: 'Cervecería Catalana', rate: '4.5', price: '€20–€30', hours: '下午無休・營業至 01:00',
+    must: '各式經典 Tapas、鵝肝牛排系列',
+    desc: '曾出現在《蠟筆小新》動畫中！下午時段不休息，兩三點前往通常只需小排一下，周邊非常好逛。',
+    branches: [{ label: '餐廳地圖 (Mallorca 236)', q: 'Cerveceria Catalana, Carrer de Mallorca, 236, Barcelona' }] },
+  { id: 'extrabar', cat: 'tapas', area: 'gracia', areaName: 'Gràcia 恩典區', name: 'Extra Bar', rate: '4.8', price: '€30–€40', hours: '傍晚起營業（週二 18:00 開）',
+    must: '精緻創意 Tapas 小點、特調飲品',
+    desc: '店面小巧精緻，但吃過同集團多間店的網友普遍評價其料理水準更勝一籌。',
+    branches: [{ label: '餐廳地圖 (Torrent de l\'Olla 79)', q: 'Extra Bar, Carrer del Torrent de l\'Olla, 79, Barcelona' }] },
+  { id: 'colom', cat: 'tapas', area: 'oldtown', areaName: 'Ciutat Vella 舊城區', name: 'Colom Restaurant', rate: '4.7', price: '€20–€30', hours: '12:30 起營業',
+    must: '西班牙海鮮飯（Paella）、Sangria 水果酒',
+    desc: '氣氛熱絡、服務生非常熱情互動，用餐體驗極佳（另有分店 Colom Poblenou）。',
+    branches: [
+      { label: '本店地圖 (Plaça de Pau Vila 1)', q: 'Colom Restaurant, Plaça de Pau Vila, 1, Barcelona' },
+      { label: 'Poblenou 分店', q: 'Colom Poblenou Barcelona' }
+    ] },
+  { id: 'elglop', cat: 'tapas', area: 'gracia', areaName: 'Gràcia／聖家堂旁', name: 'Taverna El Glop', rate: '4.5', price: '€20–€30', hours: '11:00 起營業',
+    must: '海鮮燉飯、碳烤海鮮與道地加泰隆尼亞料理',
+    desc: '網友心中的第一名愛店！另有加泰隆尼亞廣場與靠近聖家堂的 El Glop Gaudí 分店，逛完聖家堂順路吃超方便。',
+    branches: [
+      { label: 'Gràcia 本店', q: 'Taverna El Glop, Carrer de Sant Lluís, 24, Barcelona' },
+      { label: '聖家堂 El Glop Gaudí', q: 'El Glop Gaudí Barcelona' },
+      { label: '加泰隆尼亞廣場店', q: 'El Glop Plaça Catalunya Barcelona' }
+    ] },
+  { id: '7portes', cat: 'tapas', area: 'oldtown', areaName: 'Ciutat Vella 舊城港邊', name: '7 Portes', rate: '4.4', price: '€30–€80', hours: '12:45 起營業',
+    must: '傳統加泰隆尼亞海鮮飯、經典海鮮料理',
+    desc: '當地人也大力推薦的百年老字號餐廳，裝潢典雅有歷史感。',
+    branches: [{ label: '餐廳地圖 (Pg. d\'Isabel II, 14)', q: '7 Portes, Passeig d\'Isabel II, 14, Barcelona' }] },
+  { id: 'tapeo', cat: 'tapas', area: 'oldtown', areaName: 'Born 波恩區（畢卡索旁）', name: 'Tapeo', rate: '4.5', price: '€20–€30', hours: '12:00 起營業',
+    must: '各式 Tapas（網友評價「隨便點隨便好吃」）',
+    desc: '就在畢卡索博物館同一條蒙卡達街上（29 號）！12/10 逛完畢卡索博物館走路 1 分鐘就到，另有 Gràcia 分店。',
+    branches: [
+      { label: 'Born 店（畢卡索旁）', q: 'Tapeo, Carrer de Montcada, 29, Barcelona' },
+      { label: 'Gràcia 分店', q: 'Tapeo Gràcia Barcelona' }
+    ] },
+  { id: 'zed', cat: 'tapas', area: 'eixample', areaName: 'Eixample（聖家堂附近）', name: 'Zed', rate: '4.7', price: '€20–€30', hours: '13:00 起營業',
+    must: '生牛肉（Carpaccio / Tartare）、白酒 Sangria',
+    desc: '讓網友驚豔為「整趟旅程最好吃」的寶藏餐廳！距離聖家堂也不遠。',
+    branches: [{ label: '餐廳地圖 (València 399)', q: 'Zed, Carrer de València, 399, Barcelona' }] },
+
+  // 2. 早午餐與異國料理
+  { id: 'littlefern', cat: 'brunch', area: 'other', areaName: 'Sant Martí / Poblenou', name: 'LITTLE FERN', rate: '4.6', price: '€10–€20', hours: '09:00 起營業',
+    must: '紐西蘭風早午餐鹹食主餐與咖啡',
+    desc: '網友認證在巴塞隆納吃過最好吃的紐西蘭風早午餐店（註：抹茶拿鐵口味偏淡，建議點主食與咖啡即可）。',
+    branches: [{ label: '餐廳地圖 (Pere IV, 168)', q: 'Little Fern Cafe, Carrer de Pere IV, 168, Barcelona' }] },
+  { id: 'seoul', cat: 'brunch', area: 'gracia', areaName: 'Gràcia 恩典區', name: 'SEOUL PEOPLE 서울사람들', rate: '4.9', price: '€20–€30', hours: '13:00 起營業',
+    must: '道地韓式熱湯與料理',
+    desc: '由韓國人經營的超高評分韓式餐廳，吃膩西班牙冷食、想喝熱呼呼熱湯或換口味時的救星！',
+    branches: [{ label: '餐廳地圖 (Sant Gabriel 2)', q: 'SEOUL PEOPLE, Carrer de Sant Gabriel, 2, Barcelona' }] },
+
+  // 3. 甜點、起司蛋糕與義式冰淇淋
+  { id: 'delacrem', cat: 'sweet', area: 'eixample', areaName: 'Eixample 擴展區', name: 'DeLaCrem', rate: '4.6', price: '€1–€10', hours: '營業至 00:30',
+    must: '開心果（Pistachio）、羅勒芭樂（Basil + Guava）',
+    desc: '巴塞隆納極具代表性的手工義式冰淇淋名店，另有 delaCrem Terra 與 delaCrem Creativa 兩間分店。',
+    branches: [
+      { label: '本店 (Enric Granados 15)', q: 'DeLaCrem, Carrer d\'Enric Granados, 15, Barcelona' },
+      { label: 'delaCrem Terra', q: 'delaCrem Terra Barcelona' },
+      { label: 'delaCrem Creativa', q: 'delaCrem Creativa Barcelona' }
+    ] },
+  { id: 'bilmonte', cat: 'sweet', area: 'eixample', areaName: 'Eixample 擴展區', name: 'Bilmonte', rate: '4.9', price: '€1–€10', hours: '營業至 01:00',
+    must: '雙倍開心果（Doubled Pistachio）、特濃海鹽黑巧克力（Extra Dark Salted Chocolate）',
+    desc: '口碑爆棚的 4.9 星手工義式冰淇淋店，就在 Vinitus 附近不遠。',
+    branches: [{ label: '門市地圖 (Consell de Cent 282)', q: 'Bilmonte, Carrer del Consell de Cent, 282, Barcelona' }] },
+  { id: 'joncake', cat: 'sweet', area: 'oldtown', areaName: 'Ciutat Vella 舊城區', name: 'Jon Cake', rate: '4.4', price: '€1–€10', hours: '08:00 起營業',
+    must: '現切巴斯克起司蛋糕（一片約 €4 多）',
+    desc: '巴塞隆納最知名巴斯克起司蛋糕專賣店！建議平日前往避開人龍，本店在舊城區請留意隨身財物（另有 Poblenou 與 JONCAKE & Wines）。',
+    branches: [
+      { label: '舊城本店 (Sant Pere Més Baix 36)', q: 'Jon Cake, Carrer de Sant Pere Més Baix, 36, Barcelona' },
+      { label: 'JONCAKE Poblenou', q: 'Jon Cake Poblenou Barcelona' },
+      { label: 'JONCAKE & Wines', q: 'Jon Cake & Wines Barcelona' }
+    ] },
+  { id: 'couleur', cat: 'sweet', area: 'oldtown', areaName: 'Ciutat Vella 舊城區', name: 'Couleur Café Barcelona', rate: '4.8', price: '€1–€10', hours: '咖啡甜點館',
+    must: '手作甜點、精品咖啡',
+    desc: '就在 Jon Cake 旁邊幾步路！老闆會說一點中文且非常親切，排不到 Jon Cake 時是絕佳替代選擇。',
+    branches: [{ label: '咖啡店地圖 (Sant Pere Més Baix 54)', q: 'Couleur Café Barcelona, Carrer de Sant Pere Més Baix, 54, Barcelona' }] },
+  { id: 'uaala', cat: 'sweet', area: 'other', areaName: 'Tibidabo 纜車附近', name: 'Uaala! Gelateria i Cafeteria', rate: '4.8', price: '€1–€10', hours: '09:00 起營業',
+    must: '吉拿棒沾巧克力、巧克力鬆餅、冰淇淋',
+    desc: '位於前往 Tibidabo 聖心聖殿的纜車附近，看日落前後順道吃吉拿棒與冰淇淋超愜意。',
+    branches: [{ label: '門市地圖 (Alberes 29)', q: 'Uaala Gelateria, Carrer de les Alberes, 29, Barcelona' }] },
+
+  // 4. 伴手禮推薦與購買地點
+  { id: 'lachinata', cat: 'gift', area: 'eixample', areaName: '擴展區／波恩區／拉瓦爾區', name: 'La Chinata｜特級初榨橄欖油與橄欖周邊', rate: '伴手禮', price: '親民好買', hours: '市區多家分店',
+    must: '特級初榨橄欖油、護手霜、橄欖香皂等天然保養品',
+    desc: '西班牙百年橄欖油品牌，品質好又親民，送禮自用兩相宜。',
+    branches: [
+      { label: '擴展區 (Diputació 262)', q: 'La Chinata, Carrer de la Diputació, 262, Barcelona' },
+      { label: '波恩區 (Pg. del Born 11)', q: 'La Chinata, Passeig del Born, 11, Barcelona' },
+      { label: '拉瓦爾區 (Àngels 20)', q: 'La Chinata, Carrer dels Àngels, 20, Barcelona' }
+    ] },
+  { id: 'vicens', cat: 'gift', area: 'oldtown', areaName: '聖家堂／米拉之家／哥德區等 5 店', name: 'TORRONS VICENS｜西班牙傳統杜隆糖（牛軋糖）', rate: '伴手禮', price: '多款禮盒', hours: '各大景點與地鐵口皆有',
+    must: '加泰隆尼亞百年杜隆糖（現場常提供試吃與精緻禮盒）',
+    desc: '加泰隆尼亞百年名店，口感豐富、香甜不膩，聖誕節期間買來送人最應景！',
+    branches: [
+      { label: '聖家堂旁門市', q: 'Torrons Vicens Sagrada Familia Barcelona' },
+      { label: '米拉之家旁門市', q: 'Torrons Vicens La Pedrera Barcelona' },
+      { label: '感恩大道店', q: 'Torrons Vicens Passeig de Gràcia Barcelona' },
+      { label: '加泰隆尼亞廣場店', q: 'Torrons Vicens Plaça Catalunya Barcelona' },
+      { label: '哥德區 Petritxol 店', q: 'Torrons Vicens Carrer de Petritxol Barcelona' }
+    ] },
+  { id: 'calpa', cat: 'gift', area: 'oldtown', areaName: 'Ciutat Vella 哥德區', name: 'Calpa｜巴塞隆納花磚與高第印花手工包', rate: '伴手禮', price: '約台幣千元內', hours: '哥德區門市',
+    must: '巴塞隆納經典六角花磚＆高第建築印花布包、零錢包',
+    desc: '質感很好、價格非常平實（台幣千元內就能入手），極具巴塞隆納城市記憶。',
+    branches: [{ label: '哥德區門市 (Ferran 53)', q: 'Calpa, Carrer de Ferran, 53, Barcelona' }] },
+  { id: 'sfshop', cat: 'gift', area: 'other', areaName: '聖家堂官方商店', name: 'Sagrada Familia Souvenir Shop｜限定磁鐵書籤', rate: '限定款', price: '官方正版', hours: '參觀聖家堂出口順買',
+    must: '聖家堂造型限定磁鐵書籤（僅官方商店獨賣）',
+    desc: '省錢撇步：聖家堂限定磁鐵書籤要在官方紀念品店買；但其他一般建築紀念品，路邊小店通常比各大博物館內便宜約 €5！',
+    branches: [{ label: '官方店地圖 (Carrer de la Marina)', q: 'Sagrada Familia Souvenir Shop, Carrer de la Marina, Barcelona' }] }
+];
+
+let bcnCat = 'all';
+let bcnArea = 'all';
+function renderBcnGuide() {
+  const saved = LS.get('bcn_fav', {});
+  const cats = [
+    ['all', '全部 (' + BCN_GUIDE.length + ')'],
+    ['tapas', '🍽️ 西班牙料理 (9)'],
+    ['brunch', '🥞 早午餐＆異國 (2)'],
+    ['sweet', '🍦 甜點＆冰淇淋 (5)'],
+    ['gift', '🛍️ 伴手禮 (4)']
+  ];
+  const areas = [
+    ['all', '全區'],
+    ['eixample', 'Eixample 擴展區'],
+    ['oldtown', '舊城＆波恩區'],
+    ['gracia', 'Gràcia 恩典區'],
+    ['other', '聖家堂＆其他']
+  ];
+  const list = BCN_GUIDE.filter((x) => (bcnCat === 'all' || x.cat === bcnCat) && (bcnArea === 'all' || x.area === bcnArea));
+
+  const cardsHtml = list.map((x) => {
+    const st = saved[x.id] || ''; // '' | 'want' | 'done'
+    return `<article class="bcn-card${st ? ' saved' : ''}">
+      <div class="bcn-head">
+        <div class="bcn-name">${esc(x.name)}</div>
+        <span class="bcn-rate">${x.cat === 'gift' ? '🎁 ' + esc(x.rate) : '★ ' + esc(x.rate)}</span>
+      </div>
+      <div class="bcn-meta">
+        <span class="chip" style="font-size:11.5px">📍 ${esc(x.areaName)}</span>
+        <span class="chip" style="font-size:11.5px">💶 ${esc(x.price)}</span>
+        <span class="chip" style="font-size:11.5px">🕒 ${esc(x.hours)}</span>
+      </div>
+      <div class="bcn-must"><b>${x.cat === 'gift' ? '✨ 必買推薦：' : '😋 必吃推薦：'}</b>${esc(x.must)}</div>
+      <div class="bcn-desc">${esc(x.desc)}</div>
+      <div class="bcn-btns">
+        ${x.branches.map((br) => `<a class="btn small ghost" href="${esc(mapUrl(br.q))}" target="_blank" rel="noopener">📍 ${esc(br.label)}</a>`).join('')}
+        <button type="button" class="btn small${st === 'done' ? '' : ' ghost'}" data-bcn-fav="${x.id}">${st === 'done' ? '✓ 已朝聖' : st === 'want' ? '♥ 已收藏想去' : '♡ 標記想去'}</button>
+      </div>
+    </article>`;
+  }).join('');
+
+  view(`${back('#/city/barcelona', '巴塞隆納')}
+    <div class="kicker">BARCELONA EAT & SHOP · 口袋名單</div>
+    <h1>巴塞隆納美食甜點＆伴手禮指南</h1>
+    <p class="sub">依「類型」或「所在區域」快速篩選，逛到哪區就吃哪區；每間店都有一鍵 Google 地圖導航！</p>
+    <div class="phase-pills">${cats.map(([k, l]) => `<button type="button" class="phase-pill${bcnCat === k ? ' on' : ''}" data-bcat="${k}">${l}</button>`).join('')}</div>
+    <div class="phase-pills" style="margin-bottom:8px">${areas.map(([k, l]) => `<button type="button" class="phase-pill${bcnArea === k ? ' on' : ''}" data-barea="${k}">${l}</button>`).join('')}</div>
+    ${cardsHtml || '<div class="card"><p class="sub" style="margin:0">這個條件下目前沒有店家，切回「全區」看看吧！</p></div>'}`);
+
+  $$('[data-bcat]').forEach((b) => b.onclick = () => { bcnCat = b.dataset.bcat; renderBcnGuide(); });
+  $$('[data-barea]').forEach((b) => b.onclick = () => { bcnArea = b.dataset.barea; renderBcnGuide(); });
+  $$('[data-bcn-fav]').forEach((b) => b.onclick = () => {
+    const id = b.dataset.bcnFav;
+    const m = LS.get('bcn_fav', {});
+    m[id] = m[id] === 'want' ? 'done' : m[id] === 'done' ? '' : 'want';
+    if (!m[id]) delete m[id];
+    LS.set('bcn_fav', m);
+    const y = window.scrollY; renderBcnGuide(); window.scrollTo(0, y);
+  });
+  return 'explore';
+}
+route('/bcn-guide', () => renderBcnGuide());
 
 /* ---------- 4. 旅遊書靈感筆記（每景點評星 + 選擇題 + 自由輸入 + 匯出） ---------- */
 const TBOOK_REASONS = [
@@ -569,11 +838,10 @@ function renderDayHub(selectedIso) {
       const cardBtn = sid ? `<a class="btn small ghost" href="#/card/${sid}">🎯 任務卡</a>` : '';
       const asideHtml = it.aside ? `<details class="tcard-more"><summary>延伸賞析與背景故事</summary><p>${esc(it.aside).replace(/\n/g, '<br>')}</p></details>` : '';
 
+      const metaParts = [it.when ? `<span class="tcard-time">${esc(it.when)}</span>` : '', whoChip, optChip].filter(Boolean).join('');
       return `<article class="tcard${it.tentative ? ' opt' : ''}">
-        <div class="tcard-top">
-          ${it.when ? `<span class="tcard-time">${esc(it.when)}</span>` : ''}
-          <div class="tcard-title">${esc(it.text)} ${whoChip} ${optChip}</div>
-        </div>
+        ${metaParts ? `<div class="tcard-meta">${metaParts}</div>` : ''}
+        <div class="tcard-title">${esc(it.text)}</div>
         ${it.note ? `<div class="tcard-note">${esc(it.note)}</div>` : ''}
         ${asideHtml}
         ${(customHref || mapBtns || cardBtn) ? `<div class="tcard-actions">${customHref}${mapBtns}${cardBtn}</div>` : ''}
@@ -594,6 +862,8 @@ function renderDayHub(selectedIso) {
         ${dayCityCard ? (unlockedCard
           ? `<a class="btn block" href="#/card/${dayCityCard.id}">🎴 打開今日城市卡：${esc(dayCityCard.title)}</a>`
           : `<div class="sub">🔒 今日城市卡「${esc(dayCityCard.title.split('：')[0])}」將於 ${esc(fmtDate(iso))} 早上解鎖（可到右上角 👤「我的」開啟「預覽全部」提前試玩）</div>`) : ''}
+        ${cityId === 'barcelona' ? `<a class="btn ghost block" href="#/bcn-guide">🍽️ 巴塞隆納美食甜點＆伴手禮口袋指南（16 店＋4 大伴手禮）</a>` : ''}
+        ${iso === '2026-12-27' ? `<a class="btn ghost block" href="#/alhambra">🕌 阿爾罕布拉宮・11 站深度語音導覽館</a>` : ''}
         <div class="row">
           ${portObj ? `<a class="btn small ghost" href="#/port/${portObj.key}">🗺️ ${esc(portObj.name)}下船路線與書架</a>` : (cityObj ? `<a class="btn small ghost" href="#/city/${cityObj.id}">🏙️ ${esc(cityObj.name)}全部景點卡與書架</a>` : '')}
           <a class="btn small ghost" href="#/pokedex/date?day=${iso}">🏆 今日可蒐集圖鑑＆旗幟</a>
@@ -603,13 +873,18 @@ function renderDayHub(selectedIso) {
 
     // 倒數提示（僅在出發前顯示）
     const countdownBanner = tNow < TRIP_START
-      ? `<div class="card" style="padding:10px 14px;display:flex;justify-content:space-between;align-items:center;border-left:4px solid var(--ochre)">
+      ? `<div class="card" style="padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;border-left:4px solid var(--ochre)">
           <span>✈️ 距離 12/9 出發還有 <b>${Math.ceil((new Date(TRIP_START) - new Date(tNow)) / 86400000)}</b> 天</span>
           <a class="btn small ghost" href="#/pack">🧳 行前清單</a>
         </div>` : '';
 
+    // 12/12 登船日顯示雙海報（巴塞隆納 + 地中海郵輪）
+    const posterHtml = iso === '2026-12-12'
+      ? `<div class="dual-posters">${posterImg('barcelona')}${posterImg('ship')}</div>`
+      : posterImg(pk);
+
     mainBody = `${countdownBanner}
-      ${posterImg(pk)}
+      ${posterHtml}
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:10px">
         <h1 style="margin:0">${esc(dayName(iso))} · ${esc(shortCityForDate(iso))}</h1>
       </div>
@@ -703,6 +978,14 @@ route('/explore', () => {
     <a class="card pcompare-banner" href="#/picasso" style="border-color:#1E4D7B">
       <div class="pcompare-icon">🎨</div>
       <div class="pcompare-text"><b>畢卡索博物館・立體派雙軌導覽館（12/10 16:00）</b><span>Room 1–16 逐間收聽 7 支展間故事＋15 首呼應人生配樂</span></div>
+    </a>
+    <a class="card pcompare-banner" href="#/alhambra" style="border-color:#8E3524">
+      <div class="pcompare-icon">🕌</div>
+      <div class="pcompare-text"><b>阿爾罕布拉宮・11 站深度語音導覽館（12/27 14:30）</b><span>依紅堡動線收聽 11 站語音（含第 10 站過渡散步導覽）</span></div>
+    </a>
+    <a class="card pcompare-banner" href="#/bcn-guide" style="border-color:var(--ochre)">
+      <div class="pcompare-icon">🍽️</div>
+      <div class="pcompare-text"><b>巴塞隆納美食甜點＆伴手禮指南</b><span>16 間精選餐廳與冰淇淋＋4 大必買伴手禮（可依區域篩選＆導航）</span></div>
     </a>
     <a class="card pcompare-banner" href="#/pompeii-compare">
       <div class="pcompare-icon">🌋</div>
@@ -857,19 +1140,42 @@ async function renderDexByDate() {
       type: 'flag', key: 'flag:' + f.id, id: f.id, done: !!flagBlobs[i], pts: 20,
       badge: f.kind === 'flag' ? '🚩 旗幟' : '🔣 符碼',
       icoHtml: `<div style="width:38px;height:26px;border-radius:3px;overflow:hidden">${getFlagSvg(f.id)}</div>`,
-      title: f.title, sub: f.city + '・' + (f.spotGuide || '').slice(0, 42) + '…'
+      title: f.title, sub: f.city + '・點我看完整由來與尋找攻略',
+      detail: {
+        hero: `<div style="width:120px;height:80px;border-radius:6px;overflow:hidden;border:1px solid var(--line)">${getFlagSvg(f.id)}</div>`,
+        city: f.city,
+        sections: [
+          ['📜 由來與象徵', f.origin],
+          ['🧭 去哪裡找', f.spotGuide],
+          ['💡 趣味冷知識', f.trivia]
+        ]
+      }
     });
   });
   UNESCO_ITEMS.forEach((u, i) => {
     add(UNESCO_DATE_MAP[u.id] || 'any', {
       type: 'unesco', key: 'unesco:' + u.id, id: u.id, done: !!unescoBlobs[i], pts: 20,
-      badge: '🏛️ 遺產', icoHtml: u.icon, title: u.name, sub: u.city + '・' + u.spot
+      badge: '🏛️ 遺產', icoHtml: u.icon, title: u.name, sub: u.city + '・點我看遺產介紹與打卡重點',
+      detail: {
+        hero: `<div style="font-size:44px;line-height:1">${u.icon}</div>`,
+        city: u.city + ' · UNESCO ' + u.year,
+        sections: [
+          ['🏛️ 英文名稱', u.en],
+          ['📖 遺產簡介', u.desc],
+          ['📸 現場打卡重點', u.spot]
+        ]
+      }
     });
   });
   POKEDEX_ITEMS.forEach((p, i) => {
     add(POKE_DATE_MAP[p.id] || 'any', {
       type: 'poke', key: 'poke:' + p.id, id: p.id, done: !!pokeBlobs[i], pts: 20,
-      badge: '🇪🇸 圖鑑', icoHtml: p.icon, title: p.name, sub: p.desc
+      badge: '🇪🇸 圖鑑', icoHtml: p.icon, title: p.name, sub: p.desc,
+      detail: {
+        hero: `<div style="font-size:44px;line-height:1">${p.icon}</div>`,
+        city: '西班牙旅行大圖鑑',
+        sections: [['📸 怎麼蒐集', p.desc]]
+      }
     });
   });
   if (typeof CRUISE_DEX !== 'undefined' && CRUISE_DEX.port) {
@@ -877,7 +1183,16 @@ async function renderDexByDate() {
       const dk = PORT_DATE_TO_ISO[c.date] || '2026-12-18';
       add(dk, {
         type: 'cdex', key: 'cdex:' + c.id, id: c.id, done: !!portBlobs[i], pts: 20,
-        badge: '🚢 港口', icoHtml: c.icon, title: c.name, sub: (c.port || '') + '・' + (c.where || c.desc || '')
+        badge: '🚢 港口', icoHtml: c.icon, title: c.name, sub: (c.port || '') + '・點我看詳細介紹',
+        detail: {
+          hero: `<div style="font-size:44px;line-height:1">${c.icon}</div>`,
+          city: (c.port || '郵輪港口') + (c.date ? ' · ' + c.date : ''),
+          sections: [
+            ['📖 特色介紹', c.desc || ''],
+            c.where ? ['📍 在哪裡看', c.where] : null,
+            c.season ? ['🎄 季節／限定資訊', c.season] : null
+          ].filter(Boolean)
+        }
       });
     });
   }
@@ -886,7 +1201,8 @@ async function renderDexByDate() {
   if (groups.any && groups.any.length) orderedKeys.push('any');
 
   let totalAll = 0, totalDone = 0;
-  orderedKeys.forEach((k) => groups[k].forEach((x) => { totalAll++; if (x.done) totalDone++; }));
+  const flatItems = [];
+  orderedKeys.forEach((k) => groups[k].forEach((x) => { x._idx = flatItems.length; flatItems.push(x); totalAll++; if (x.done) totalDone++; }));
 
   const tNow = today();
   const openKey = qDay || (orderedKeys.includes(tNow) ? tNow : orderedKeys[0]);
@@ -896,11 +1212,14 @@ async function renderDexByDate() {
     const doneN = list.filter((x) => x.done).length;
     const label = k === 'any' ? '🌟 整趟旅途隨時可蒐集（美食、街景與大合照）' : `${dayName(k)}・${shortCityForDate(k)}`;
     const rows = list.map((it) => `<div class="dex-mini-item${it.done ? ' done' : ''}">
-      <div class="dex-mini-ico">${it.icoHtml}</div>
-      <div class="dex-mini-txt">
-        <b><span class="chip" style="font-size:10.5px;padding:1px 6px;margin-right:4px">${it.badge}</span>${esc(it.title)}</b>
-        <span>${esc(it.sub)}</span>
-      </div>
+      <button type="button" class="dex-mini-open" data-dex-detail="${it._idx}">
+        <div class="dex-mini-ico">${it.icoHtml}</div>
+        <div class="dex-mini-txt">
+          <b><span class="chip" style="font-size:10.5px;padding:1px 6px;margin-right:4px">${it.badge}</span>${esc(it.title)}</b>
+          <span>${esc(it.sub)}</span>
+          <span class="dex-mini-more">點我看詳細故事 ▸</span>
+        </div>
+      </button>
       <label class="btn small${it.done ? ' ghost' : ''}" style="cursor:pointer;white-space:nowrap">
         ${it.done ? '✓ 已收' : '📷 打卡'}
         <input type="file" accept="image/*" class="v3-dex-file" data-dtype="${it.type}" data-did="${esc(String(it.id))}" data-dtitle="${esc(it.title)}" hidden>
@@ -916,7 +1235,7 @@ async function renderDexByDate() {
   }).join('');
 
   view(`${back('#/tools', '遊戲間')}<h1>🏆 蒐集圖鑑＆城市旗幟</h1>
-    <p class="sub">按旅行日期把每天能蒐集的旗幟、世界遺產、西班牙圖鑑和郵輪港口打卡全部列在一起！</p>
+    <p class="sub">按旅行日期排列每日可蒐集的旗幟、世界遺產、圖鑑與港口特色。<b>點任一項目都能打開完整故事與尋找攻略！</b></p>
     ${v3DexTabsHeader('date')}
     <div class="card" style="display:flex;justify-content:space-around;text-align:center;padding:12px;margin-bottom:14px">
       <div><div class="sub">總進度（含旗幟）</div><div style="font-size:22px;font-weight:900;color:var(--good)">✨ ${totalDone} / ${totalAll}</div></div>
@@ -924,6 +1243,11 @@ async function renderDexByDate() {
       <div><div class="sub">船上設施＆禮遇</div><a class="btn small ghost" style="margin-top:4px" href="#/pokedex/cruise">🚢 看郵輪船上圖鑑</a></div>
     </div>
     ${sectionsHtml}`);
+
+  $$('[data-dex-detail]').forEach((btn) => btn.onclick = () => {
+    const it = flatItems[Number(btn.dataset.dexDetail)];
+    if (it) openDexDetailModal(it);
+  });
 
   $$('.v3-dex-file').forEach((inp) => {
     inp.onchange = async () => {
@@ -947,8 +1271,47 @@ async function renderDexByDate() {
   return 'tools';
 }
 
-/* 合併城市旗幟到圖鑑頁的分頁（保留原有打卡功能與故事） */
+/* 點擊圖鑑／旗幟項目開啟完整詳細故事彈窗 */
+function openDexDetailModal(it) {
+  let m = document.getElementById('v3-dex-modal');
+  if (m) m.remove();
+  m = document.createElement('div');
+  m.id = 'v3-dex-modal';
+  m.className = 'v3-modal';
+  const d = it.detail || { hero: it.icoHtml, city: '', sections: [] };
+  const secs = (d.sections || []).map(([k, v]) => `<div class="dex-detail-sec"><b>${esc(k)}</b><p style="margin:4px 0 0">${esc(v)}</p></div>`).join('');
+  m.innerHTML = `<div class="v3-modal-box">
+    <div class="v3-search-head" style="justify-content:space-between">
+      <span class="chip">${it.badge}</span>
+      <button type="button" class="btn small ghost" data-close>關閉</button>
+    </div>
+    <div class="dex-detail-box">
+      <div class="row" style="gap:14px">${d.hero}<div><h3>${esc(it.title)}</h3><span class="sub">📍 ${esc(d.city)}</span></div></div>
+      ${secs}
+      <div class="row" style="margin-top:4px;justify-content:space-between">
+        <span class="sub">${it.done ? '✅ 已拍下照片收錄' : '現場找到就拍下來點亮！'}</span>
+        <label class="btn small" style="cursor:pointer">${it.done ? '🔄 更換照片' : '📷 立即拍照打卡 (+20分)'}
+          <input type="file" accept="image/*" id="dex-modal-file" hidden>
+        </label>
+      </div>
+    </div>
+  </div>`;
+  m.onclick = (e) => { if (e.target === m || e.target.closest('[data-close]')) m.remove(); };
+  document.body.appendChild(m);
+  $('#dex-modal-file', m).onchange = async (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    await DB.pokePut(it.key, await shrinkPhoto(f));
+    award({ key: it.type + '|' + it.id, points: it.pts || 20, label: '圖鑑打卡：' + it.title });
+    toast('🎉 成功收錄：' + it.title + '！+20 分');
+    m.remove();
+    const y = window.scrollY; await renderDexByDate(); window.scrollTo(0, y);
+  };
+}
+
+/* 合併城市旗幟到圖鑑頁的分頁（保留原有打卡功能與故事，支援 ?focus=id 自動展開） */
 async function renderDexFlagsTab() {
+  const focusId = Number((location.hash.match(/focus=(\d+)/) || [])[1] || 0);
   const streak = getStreak();
   let captured = 0;
   const cards = await Promise.all(FLAGS_LIST.map(async (f) => {
@@ -956,7 +1319,8 @@ async function renderDexFlagsTab() {
     if (blob) captured++;
     const thumb = blob ? `<img class="poke-thumb" style="margin-top:8px" src="${URL.createObjectURL(blob)}" alt="${esc(f.title)}">` : '';
     const dIso = FLAG_DATE_MAP[f.id];
-    return `<div class="card${blob ? ' unlocked' : ''}" style="${blob ? 'border-color:var(--good)' : ''}">
+    const isFocus = focusId === f.id;
+    return `<div class="card${blob ? ' unlocked' : ''}" id="flag-card-${f.id}" style="${isFocus ? 'border:2px solid var(--ochre)' : blob ? 'border-color:var(--good)' : ''}">
       <div style="display:flex;gap:12px;align-items:center">
         <div style="width:68px;height:46px;flex:0 0 68px;border-radius:4px;overflow:hidden;border:1px solid var(--line)">${getFlagSvg(f.id)}</div>
         <div style="flex:1;min-width:0">
@@ -968,7 +1332,7 @@ async function renderDexFlagsTab() {
           <span class="sub" style="font-size:12.5px">📍 ${esc(f.city)}</span>
         </div>
       </div>
-      <details class="tcard-more" style="margin-top:8px"><summary>由來、去哪找＆冷知識</summary>
+      <details class="tcard-more" style="margin-top:8px"${isFocus ? ' open' : ''}><summary>由來、去哪找＆冷知識</summary>
         <p><b>由來：</b>${esc(f.origin)}</p>
         <p><b>去哪裡找：</b>${esc(f.spotGuide)}</p>
         <p><b>冷知識：</b>${esc(f.trivia)}</p>
@@ -984,9 +1348,14 @@ async function renderDexFlagsTab() {
   }));
 
   view(`${back('#/tools', '遊戲間')}<h1>🏆 蒐集圖鑑＆城市旗幟</h1>
-    <p class="sub">🔥 連續登入第 <b>${streak}</b> 天・已拍下 <b>${captured} / ${FLAGS_LIST.length}</b> 面旗幟與符碼（每張都標上建議日期）。</p>
+    <p class="sub">🔥 連續登入第 <b>${streak}</b> 天・已拍下 <b>${captured} / ${FLAGS_LIST.length}</b> 面旗幟與符碼（點開每面旗幟可讀完整由來與冷知識）。</p>
     ${v3DexTabsHeader('flags')}
     ${cards.join('')}`);
+
+  if (focusId) {
+    const el = document.getElementById('flag-card-' + focusId);
+    if (el) setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
+  }
 
   $$('.v3-flag-in').forEach((inp) => {
     inp.onchange = async () => {
@@ -1049,7 +1418,7 @@ function paintSearchResults(raw) {
   if (!box) return;
   const q = (raw || '').trim().toLowerCase();
   if (!q) {
-    const hot = ['畢卡索', '蒙特塞拉特', '龍達', '阿爾罕布拉', '塞哥維亞', '托雷多', '龐貝', '高鐵', '民宿', '提森'];
+    const hot = ['畢卡索', '阿爾罕布拉', '鵝肝', '開心果', '橄欖油', '蒙特塞拉特', '龍達', '塞哥維亞', '高鐵', '民宿'];
     box.innerHTML = `<p class="sub" style="margin:4px 0 6px">熱門快速搜尋：</p>
       <div class="row">${hot.map((w) => `<button type="button" class="tbook-opt" data-hot="${w}">${w}</button>`).join('')}</div>`;
     $$('[data-hot]', box).forEach((b) => b.onclick = () => { $('#v3-q').value = b.dataset.hot; paintSearchResults(b.dataset.hot); });
@@ -1067,6 +1436,18 @@ function paintSearchResults(raw) {
   for (const r of PICASSO_ROOMS) {
     const hay = [r.room, r.title, r.subtitle, r.guide.title, ...r.music.map((m) => m.title + ' ' + m.why)].join(' ').toLowerCase();
     if (hay.includes(q)) hits.push({ tag: `🎨 畢卡索 ${r.room}`, title: r.title, sub: r.subtitle, to: '#/picasso/' + r.id });
+  }
+  // 2B. 阿爾罕布拉宮 11 站導覽
+  for (const s of ALHAMBRA_STOPS) {
+    if ([s.n, s.zone, s.title, s.desc, '阿爾罕布拉', 'alhambra'].join(' ').toLowerCase().includes(q)) {
+      hits.push({ tag: `🕌 阿爾罕布拉 #${s.n}`, title: s.title, sub: s.zone, to: '#/alhambra' });
+    }
+  }
+  // 2C. 巴塞隆納美食與伴手禮
+  for (const b of BCN_GUIDE) {
+    if ([b.name, b.areaName, b.must, b.desc, ...b.branches.map((x) => x.label)].join(' ').toLowerCase().includes(q)) {
+      hits.push({ tag: b.cat === 'gift' ? '🛍️ 巴塞伴手禮' : '🍽️ 巴塞美食', title: b.name + '（' + b.areaName + '）', sub: b.must, to: '#/bcn-guide' });
+    }
   }
   // 3. 交通
   for (const t of TRANSPORT) {

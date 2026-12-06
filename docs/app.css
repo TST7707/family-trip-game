@@ -629,34 +629,53 @@ details.stay[open] summary{border-bottom:1px solid var(--line)}
 
 /* podcast on city posters */
 .poster.has-pod{position:relative;cursor:pointer}
-.pod-badge{display:block;padding:11px 12px;background:var(--primary,#b85338);color:#fff;font-weight:700;font-size:15px;text-align:center;line-height:1.4}
+.pod-badge{display:block;padding:13px 14px;background:var(--primary,#9B4A37);color:var(--on-primary,#fff);font-weight:800;font-size:16.5px;text-align:center;line-height:1.45;letter-spacing:.02em;text-wrap:balance}
+:root:not([data-theme="dark"]) .pod-badge{color:#fff}
 .podbar{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:50;display:flex;flex-direction:column;gap:8px;padding:10px;background:var(--card);border:1px solid var(--line-strong);box-shadow:0 4px 16px rgba(0,0,0,.25)}
 .podbar[hidden]{display:none}
 .podbar .pod-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .podbar .pod-title{flex:1;min-width:0;font-size:14px;line-height:1.4;font-weight:600}
 .pod-rates{display:flex;gap:4px;margin-left:auto}
 .pod-rates button{min-width:38px;height:34px;padding:0 6px;border:1px solid var(--line-strong);background:transparent;color:inherit;border-radius:6px;font-weight:600;font-size:13px;cursor:pointer}
-.pod-rates button.on{background:var(--primary,#b85338);color:#fff;border-color:var(--primary,#b85338)}
-.podshelf{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:flex;align-items:flex-end}
-.podshelf-in{width:100%;background:var(--card);padding:14px 12px calc(16px + env(safe-area-inset-bottom));max-height:80vh;overflow:auto}
-.podshelf-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-.vrow{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x proximity}
-.vrec{flex:0 0 118px;display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;color:inherit;font:inherit;padding:0;cursor:pointer;scroll-snap-align:start}
-.vinyl{position:relative;display:block;width:112px;height:112px;border-radius:50%;background:radial-gradient(circle,#111 0 22%,#222 23% 25%,#111 26% 40%,#2a2a2a 41% 42%,#111 43% 58%,#2a2a2a 59% 60%,#111 61% 100%);box-shadow:0 3px 8px rgba(0,0,0,.45)}
-.vinyl i{position:absolute;left:50%;top:50%;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;box-shadow:0 0 0 3px rgba(255,255,255,.15)}
-.vinyl i:after{content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:#eee}
-.vinyl.spin{animation:vspin 3s linear infinite}
+.pod-rates button.on{background:var(--primary,#9B4A37);color:#fff;border-color:var(--primary,#9B4A37)}
+.podshelf{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.6);backdrop-filter:blur(3px);display:flex;align-items:flex-end;justify-content:center}
+.podshelf-in{width:100%;max-width:620px;background:var(--card);border-top:2px solid var(--line-strong);border-radius:18px 18px 0 0;padding:16px 14px calc(18px + env(safe-area-inset-bottom));max-height:84vh;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.podshelf-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.juke-stage{display:flex;align-items:center;gap:16px;padding:12px 14px;background:var(--sunken);border:1.5px solid var(--line-strong);border-radius:12px}
+.juke-deck{position:relative;width:116px;height:116px;flex:0 0 116px}
+.vinyl{position:relative;display:block;width:116px;height:116px;border-radius:50%;background:radial-gradient(circle,#181715 0 22%,#262421 23% 25%,#181715 26% 40%,#2d2a26 41% 42%,#181715 43% 58%,#2d2a26 59% 60%,#181715 61% 100%);box-shadow:0 4px 12px rgba(0,0,0,.42)}
+.vinyl i{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;box-shadow:0 0 0 3px rgba(238,229,211,.22);transition:background .25s ease}
+.vinyl i:after{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--card)}
+.vinyl.spin{animation:vspin 3.8s linear infinite}
 @keyframes vspin{to{transform:rotate(360deg)}}
-.vrec.on .vinyl{outline:3px solid var(--primary,#b85338);outline-offset:2px}
-.vrec small{font-size:11px;opacity:.75}
-.vrec .vt{font-size:13px;line-height:1.35;text-align:center;font-weight:600}
+.juke-arm{position:absolute;right:-4px;top:6px;width:28px;height:68px;border-right:3px solid var(--sand);border-bottom:3px solid var(--sand);border-radius:0 0 8px 0;transform:rotate(14deg);transform-origin:top right;pointer-events:none;opacity:.85}
+.juke-now{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.juke-now small{font:700 11px/1.3 var(--mono);letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+.juke-now b{font-size:16px;line-height:1.4;text-wrap:balance}
+.juke-list{display:flex;flex-direction:column;gap:7px;overflow-y:auto;padding-right:2px;max-height:46vh;-webkit-overflow-scrolling:touch}
+.juke-item{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg);text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
+.juke-item:hover{border-color:var(--primary)}
+.juke-item.on{border-color:var(--primary);background:var(--sunken);box-shadow:inset 4px 0 0 var(--primary)}
+.juke-num{flex:0 0 30px;height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;font:800 12.5px/1 var(--mono);color:#fff}
+.juke-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.juke-txt b{font-size:14.5px;line-height:1.4;text-wrap:balance}
+.juke-txt small{font-size:12px;color:var(--muted)}
 
-/* ---------- v3.0：方案 B 頂部列、單日儀表板、全站搜尋、畢卡索立體派館、旅遊書筆記、日期圖鑑 ---------- */
-.v3-topbar{display:flex;align-items:center;gap:8px;margin-bottom:14px}
-.v3-search-btn{flex:1;display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;border:1.5px solid var(--line-strong);background:var(--card);color:var(--muted);border-radius:10px;cursor:pointer;text-align:left;font-size:14px}
+/* ---------- v3.0 / v3.1：響應式防孤字排版、頂部列、單日儀表板、雙海報、阿爾罕布拉館、巴塞美食指南 ---------- */
+h1,h2,h3,.tcard-title,.hub-v,.p-room-head h3,.alh-head h3,.bcn-name,.util-tile b{text-wrap:balance;overflow-wrap:break-word}
+p,.sub,.tcard-note,.hub-s,.bcn-desc,.dex-mini-txt span{text-wrap:pretty;overflow-wrap:break-word}
+.wrap{width:100%;max-width:760px}
+.v3-topbar{display:flex;align-items:center;gap:6px;margin-bottom:14px;width:100%;max-width:100%}
+.v3-search-btn{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6px;height:40px;padding:0 10px;border:1.5px solid var(--line-strong);background:var(--card);color:var(--muted);border-radius:10px;cursor:pointer;text-align:left;font-size:14px;overflow:hidden}
+.v3-search-btn .v3-stxt{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
 .v3-search-btn:hover{border-color:var(--primary);color:var(--fg)}
-.v3-icon-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:40px;min-width:40px;padding:0 10px;border:1.5px solid var(--line-strong);background:var(--card);color:var(--fg);border-radius:10px;text-decoration:none;cursor:pointer;font-size:13.5px;font-weight:700;white-space:nowrap}
+.v3-icon-btn{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:3px;height:40px;min-width:38px;padding:0 9px;border:1.5px solid var(--line-strong);background:var(--card);color:var(--fg);border-radius:10px;text-decoration:none;cursor:pointer;font-size:13px;font-weight:700;white-space:nowrap}
 .v3-icon-btn:hover{border-color:var(--primary)}
+@media (max-width:390px){
+  .v3-icon-btn .v3-pname{display:none}
+  .v3-topbar{gap:5px}
+  .v3-search-btn{font-size:13px;padding:0 8px}
+}
 
 /* 搜尋視窗 */
 .v3-modal{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.62);backdrop-filter:blur(4px);display:flex;align-items:flex-start;justify-content:center;padding:14px}
@@ -687,22 +706,22 @@ details.stay[open] summary{border-bottom:1px solid var(--line)}
 .day-pill.is-today{box-shadow:0 0 0 2px var(--good)}
 
 /* 今日摘要膠囊 */
-.hub-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:12px 0 16px}
-.hub-box{background:var(--card);border:1px solid var(--line-strong);border-left:4px solid var(--primary);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.hub-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;margin:12px 0 16px}
+.hub-box{background:var(--card);border:1px solid var(--line-strong);border-left:4px solid var(--primary);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;min-width:0}
 .hub-box.stay{border-left-color:var(--teal)}
 .hub-k{font-size:11.5px;font-weight:800;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
-.hub-v{font-size:15.5px;font-weight:800;line-height:1.35}
-.hub-s{font-size:13px;color:var(--muted);line-height:1.45}
+.hub-v{font-size:15.5px;font-weight:800;line-height:1.4}
+.hub-s{font-size:13px;color:var(--muted);line-height:1.5}
 
-/* 清爽時間軸卡片 */
+/* 清爽時間軸卡片（獨立頂部標籤行 + 100% 滿寬標題，絕不留按鈕下方空白） */
 .tlist{display:flex;flex-direction:column;gap:10px;margin:10px 0 18px}
-.tcard{background:var(--card);border:1px solid var(--line-strong);border-radius:10px;padding:13px 14px;display:flex;flex-direction:column;gap:8px}
-.tcard.opt{border-style:dashed;border-color:var(--line);background:var(--sunken);opacity:.94}
-.tcard-top{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.tcard{background:var(--card);border:1px solid var(--line-strong);border-radius:10px;padding:13px 14px;display:flex;flex-direction:column;gap:7px}
+.tcard.opt{border-style:dashed;border-color:var(--line);background:var(--sunken);opacity:.95}
+.tcard-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .tcard-time{display:inline-flex;align-items:center;padding:2px 9px;border-radius:6px;background:var(--primary-fill);color:var(--on-primary);font-family:var(--mono);font-size:12.5px;font-weight:800;line-height:1.5;white-space:nowrap}
-.tcard.opt .tcard-time{background:var(--sunken);color:var(--fg);border:1px solid var(--line-strong)}
-.tcard-title{font-size:16.5px;font-weight:800;line-height:1.4;flex:1;min-width:180px}
-.tcard-note{font-size:14px;color:var(--muted);line-height:1.6}
+.tcard.opt .tcard-time{background:var(--card);color:var(--fg);border:1px solid var(--line-strong)}
+.tcard-title{font-size:16.5px;font-weight:800;line-height:1.45;width:100%}
+.tcard-note{font-size:14px;color:var(--muted);line-height:1.65;width:100%}
 .tcard-more{border-top:1px dashed var(--line);padding-top:8px}
 .tcard-more summary{cursor:pointer;font-size:13.5px;font-weight:700;color:var(--primary);list-style:none}
 .tcard-more summary::-webkit-details-marker{display:none}
@@ -778,9 +797,45 @@ details.stay[open] summary{border-bottom:1px solid var(--line)}
 .radio-tracks{display:flex;flex-direction:column;gap:6px}
 .radio-tr{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);cursor:pointer;text-align:left;width:100%}
 .radio-tr:hover,.radio-tr.on{border-color:var(--primary)}
-.util-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 18px}
-.util-tile{display:flex;flex-direction:column;gap:4px;padding:14px;background:var(--card);border:1.5px solid var(--line-strong);border-radius:10px;text-decoration:none;color:var(--fg)}
+.util-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:10px;margin:12px 0 18px}
+.util-tile{display:flex;flex-direction:column;gap:4px;padding:14px;background:var(--card);border:1.5px solid var(--line-strong);border-radius:10px;text-decoration:none;color:var(--fg);min-width:0}
 .util-tile:hover{border-color:var(--primary)}
 .util-tile .ut-i{font-size:26px}
-.util-tile b{font-size:15.5px}
-.util-tile span{font-size:12.5px;color:var(--muted);line-height:1.4}
+.util-tile b{font-size:15.5px;line-height:1.35}
+.util-tile span{font-size:12.5px;color:var(--muted);line-height:1.45}
+
+/* 雙海報（12/12 巴塞隆納 + 郵輪） */
+.dual-posters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px;margin:8px 0}
+.dual-posters .poster{margin:0}
+
+/* ---------- 阿爾罕布拉宮・摩爾紅堡語音導覽館 ---------- */
+.alh-hero{position:relative;overflow:hidden;border:2px solid #8E3524;background:linear-gradient(135deg,#7A2B1D 0%,#4A3426 55%,#2F5E5B 100%);padding:18px;border-radius:10px;margin:8px 0 16px;color:#fff}
+.alh-hero-in{background:rgba(28,22,19,.78);padding:16px;border-left:4px solid #C7933B;border-radius:4px}
+.alh-hero h1{color:#fff;margin:2px 0 6px;font-size:25px}
+.alh-hero h1::after{background:#C7933B}
+.alh-hero p{color:rgba(255,255,255,.9);font-size:14.5px;margin:0}
+.alh-stop{background:var(--card);border:1.5px solid var(--line-strong);border-radius:10px;padding:13px 14px;margin:0 0 11px;display:flex;flex-direction:column;gap:8px}
+.alh-stop.walk{border:2px dashed #C7933B;background:var(--warn-bg)}
+.alh-stop-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.alh-num{padding:3px 9px;border-radius:6px;font:800 12px/1.3 var(--mono);color:#fff;background:#8E3524}
+.alh-stop.walk .alh-num{background:#8E5210}
+.alh-zone{font-size:12.5px;font-weight:700;color:var(--muted)}
+.alh-title{font-size:16.5px;font-weight:800;line-height:1.4}
+
+/* ---------- 巴塞隆納美食＆伴手禮指南 ---------- */
+.bcn-card{background:var(--card);border:1.5px solid var(--line-strong);border-radius:10px;padding:14px;margin:0 0 12px;display:flex;flex-direction:column;gap:7px}
+.bcn-card.saved{border-color:var(--good)}
+.bcn-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.bcn-name{font-size:17px;font-weight:900;line-height:1.35}
+.bcn-rate{flex:0 0 auto;padding:2px 8px;border-radius:6px;background:var(--warn-bg);color:var(--warn);font-weight:800;font-size:13px;white-space:nowrap}
+.bcn-meta{display:flex;gap:6px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.bcn-must{padding:8px 10px;border-radius:8px;background:var(--sunken);border-left:3px solid var(--ochre);font-size:14px;line-height:1.55}
+.bcn-desc{font-size:14px;color:var(--muted);line-height:1.6}
+.bcn-btns{display:flex;gap:7px;flex-wrap:wrap;padding-top:2px}
+
+/* ---------- 每日打卡＆圖鑑詳細故事彈窗 ---------- */
+.dex-mini-open{flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;color:inherit;text-align:left;cursor:pointer}
+.dex-mini-more{font-size:12px;font-weight:700;color:var(--primary);margin-top:2px;display:inline-block}
+.dex-detail-box{padding:18px;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.dex-detail-box h3{margin:0;font-size:19px;line-height:1.35}
+.dex-detail-sec{padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:8px;font-size:14.5px;line-height:1.65}

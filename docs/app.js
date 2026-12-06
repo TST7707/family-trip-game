@@ -1,6 +1,6 @@
 ﻿'use strict';
 /* 家族任務遊戲 — single-page app. Content comes from content.json (generated from the script). */
-const APP_VERSION = '3.0';
+const APP_VERSION = '3.1';
 const TRIP_START = '2026-12-09';
 const TRIP_END = '2027-01-06';
 
@@ -390,7 +390,7 @@ function showDailyStreakModal(streak, item, todayStr) {
 
   overlay.querySelector('#btn-streak-open').onclick = () => {
     dismiss();
-    location.hash = '#/flags';
+    location.hash = '#/pokedex/flags?focus=' + item.id;
   };
   overlay.querySelector('#btn-streak-later').onclick = dismiss;
   overlay.querySelector('#btn-streak-close').onclick = dismiss;
@@ -554,6 +554,7 @@ const PODCASTS = {
   ] },
   alhambra: { tracks: [{ title: '格拉納達的重力引水', src: 'pod/alhambra-1.m4a' }] },
   ship: { tracks: [
+    { title: '冬季地中海郵輪', src: 'pod/med-0.m4a', tag: '🚢 郵輪必聽' },
     { title: '地中海是教堂裡的超級電腦', src: 'pod/med-1.m4a', tag: '🌊 地中海' },
     { title: '地中海竟是科技重鎮', src: 'pod/med-2.m4a', tag: '🌊 地中海' },
     { title: '地中海的生存工程', src: 'pod/med-3.m4a', tag: '🌊 地中海' },
@@ -565,12 +566,12 @@ function posterImg(key, cls = 'poster img') {
   const pod = PODCASTS[key];
   const n = pod ? pod.tracks.length : 0;
   return pod
-    ? `<figure class="${cls} has-pod" data-pod="${esc(key)}" role="button" tabindex="0" aria-label="播放 podcast，共 ${n} 集"><img src="${p[0]}" alt="${esc(p[1])}" loading="lazy" decoding="async"><span class="pod-badge">🎧 點這裡聽 podcast${n > 1 ? `（${n} 集，選一張黑膠唱片）` : '：' + esc(pod.tracks[0].title)}</span></figure>`
+    ? `<figure class="${cls} has-pod" data-pod="${esc(key)}" role="button" tabindex="0" aria-label="點擊海報聽導覽，共 ${n} 集"><img src="${p[0]}" alt="${esc(p[1])}" loading="lazy" decoding="async"><span class="pod-badge">🎧 點擊海報聽導覽${n > 1 ? `（共 ${n} 集・點歌機選曲）` : '：' + esc(pod.tracks[0].title)}</span></figure>`
     : `<figure class="${cls}"><img src="${p[0]}" alt="${esc(p[1])}" loading="lazy" decoding="async"></figure>`;
 }
 const POD = { audio: null, key: '', idx: -1 };
 const POD_SPEEDS = [1, 1.2, 1.5, 1.8, 2];
-const POD_COLORS = ['#c0392b', '#d68910', '#1e8449', '#2874a6', '#7d3c98', '#cb4335', '#117a65', '#b9770e'];
+const POD_COLORS = ['#5B7057', '#9B4A37', '#C7933B', '#8C6239', '#6F8272', '#B56840', '#7A7250', '#6E4F3A'];
 function podRate() { const r = Number(LS.get('podrate', 1)); return POD_SPEEDS.includes(r) ? r : 1; }
 function podSetRate(r) {
   LS.set('podrate', r);
@@ -627,13 +628,39 @@ function podShelf(key) {
   let m = document.getElementById('podshelf');
   if (m) m.remove();
   m = document.createElement('div'); m.id = 'podshelf'; m.className = 'podshelf';
-  const rec = set.tracks.map((t, i) => `<button type="button" class="vrec${POD.key === key && POD.idx === i ? ' on' : ''}" data-i="${i}">
-      <span class="vinyl${POD.key === key && POD.idx === i ? ' on spin' : ''}"><i style="background:${POD_COLORS[i % POD_COLORS.length]}"></i></span>
-      ${t.tag ? `<small>${esc(t.tag)}</small>` : ''}<span class="vt">${esc(t.title)}</span></button>`).join('');
-  m.innerHTML = `<div class="podshelf-in"><div class="podshelf-h"><b>💿 挑一張黑膠唱片來聽</b><button type="button" class="btn small ghost" data-close>關閉</button></div><div class="vrow">${rec}</div></div>`;
+  const curIdx = (POD.key === key && POD.idx >= 0) ? POD.idx : 0;
+  const isPlaying = !!(POD.audio && !POD.audio.paused && POD.key === key);
+  const curColor = POD_COLORS[curIdx % POD_COLORS.length];
+  const curTr = set.tracks[curIdx] || set.tracks[0];
+  const rows = set.tracks.map((t, i) => {
+    const col = POD_COLORS[i % POD_COLORS.length];
+    const on = POD.key === key && POD.idx === i;
+    return `<button type="button" class="juke-item${on ? ' on' : ''}" data-i="${i}">
+      <span class="juke-num" style="background:${col}">${String(i + 1).padStart(2, '0')}</span>
+      <span class="juke-txt"><b>${esc(t.title)}</b>${t.tag ? `<small>${esc(t.tag)}</small>` : ''}</span>
+      <span style="font-size:13px;font-weight:800;color:var(--primary)">${on && isPlaying ? '❚❚' : '▶'}</span>
+    </button>`;
+  }).join('');
+  m.innerHTML = `<div class="podshelf-in">
+    <div class="podshelf-h"><b>📻 復古黑膠點歌機（上下滑選曲）</b><button type="button" class="btn small ghost" data-close>關閉</button></div>
+    <div class="juke-stage">
+      <div class="juke-deck"><span class="vinyl on${isPlaying ? ' spin' : ''}"><i id="juke-lbl" style="background:${curColor}"></i></span><span class="juke-arm"></span></div>
+      <div class="juke-now">
+        <small>${isPlaying ? 'NOW PLAYING · 播放中' : 'SELECT TRACK · 點下方曲目播放'}</small>
+        <b id="juke-cur">${esc(curTr.title)}</b>
+        <span class="sub" style="font-size:12.5px">共 ${set.tracks.length} 集・切換頁面也會持續播放</span>
+      </div>
+    </div>
+    <div class="juke-list">${rows}</div>
+  </div>`;
   m.onclick = (e) => {
     if (e.target === m || e.target.closest('[data-close]')) { m.remove(); return; }
-    const b = e.target.closest('.vrec'); if (b) { m.remove(); playTrack(key, Number(b.dataset.i)); }
+    const b = e.target.closest('.juke-item');
+    if (b) {
+      const idx = Number(b.dataset.i);
+      playTrack(key, idx);
+      m.remove();
+    }
   };
   document.body.appendChild(m);
 }
@@ -1763,11 +1790,13 @@ route('/city/:id', (id) => {
   }).join('');
   const spotItems = city.spots.map((c) => `<a class="item" href="#/card/${c.id}"><div class="t"><b>${esc(c.title)}</b>
     <span>${esc((c.port ? c.port + '・' : '') + (c.game ? '小遊戲：' + c.game.name : '景點卡'))}</span></div>${doneMark(c)}${CHEV}</a>`).join('');
-  view(`${back('#/', '首頁')}${CITY_POSTER[city.id] ? posterImg(CITY_POSTER[city.id]) : posterBlock(city.id, CITY_META[city.id] || TRIP_META)}<h1>${esc(city.name)}</h1>${city.intro.map((p) => `<p class="sub">${p}</p>`).join('')}
+  view(`${back('#/explore', '探索')} ${CITY_POSTER[city.id] ? posterImg(CITY_POSTER[city.id]) : posterBlock(city.id, CITY_META[city.id] || TRIP_META)}<h1>${esc(city.name)}</h1>${city.intro.map((p) => `<p class="sub">${p}</p>`).join('')}
+    ${city.id === 'barcelona' ? `<a class="card pcompare-banner" href="#/bcn-guide"><div class="pcompare-icon">🍽️</div><div class="pcompare-text"><b>巴塞隆納美食甜點＆伴手禮指南</b><span>16 間精選 Tapas／早午餐／冰淇淋＋4 大必買伴手禮（可依區域篩選＆一鍵導航）→</span></div></a>` : ''}
+    ${city.id === 'guadix' ? `<a class="card pcompare-banner" href="#/alhambra" style="border-color:#8E3524"><div class="pcompare-icon">🕌</div><div class="pcompare-text"><b>阿爾罕布拉宮・11 站深度語音導覽館</b><span>依參觀動線逐站收聽（含第 10 站過渡散步導覽）→</span></div></a>` : ''}
     ${shelfHtml(city.id)}
     <h2>城市卡（每天解鎖一張）</h2><div class="list">${cityItems}</div>
     <h2>景點卡（想去哪個就點哪個）</h2><div class="list">${spotItems}</div>`);
-  return 'home';
+  return 'explore';
 });
 function doneMark(card) {
   const qs = allQuestions(card);
@@ -2274,6 +2303,9 @@ route('/card/:id', async (id) => {
 
     html += (card.id === 'barcelona-s11'
       ? `<a class="card pcompare-banner" href="#/picasso" style="margin:10px 0 14px"><div class="pcompare-icon">🎨</div><div class="pcompare-text"><b>畢卡索展間導覽＆呼應配樂館（12/10 16:00）</b><span>依 Room 1–16 切換收聽 7 支展間故事導覽與 15 首人生歷程配樂 →</span></div></a>`
+      : '');
+    html += (card.id === 'guadix-s3'
+      ? `<a class="card pcompare-banner" href="#/alhambra" style="margin:10px 0 14px;border-color:#8E3524"><div class="pcompare-icon">🕌</div><div class="pcompare-text"><b>阿爾罕布拉宮・11 站深度語音導覽館（12/27 14:30）</b><span>依紅堡動線收聽 11 站語音（含第 10 站過渡到赫內拉利費宮導覽）→</span></div></a>`
       : '');
     html += (huntHtml + casualHtml);
     if (window.v3TravelBookHtml) html += window.v3TravelBookHtml(card);
@@ -7087,6 +7119,7 @@ const PLAN = {
       "text": "阿爾罕布拉宮（請強調：14:30 horas Palacios Nazaríes）",
       "spot": "阿爾罕布拉",
       "q": "Alhambra Granada",
+      "href": { "label": "🕌 11 站語音導覽館", "to": "#/alhambra" },
       "aside": "華盛頓·歐文的《阿罕布拉宮傳說》（1832）是這座宮殿最經典的文學作品。"
     },
     {

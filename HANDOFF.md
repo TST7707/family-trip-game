@@ -13,7 +13,7 @@
 - `docs/`：GitHub Pages 單頁 app
   - `app.js`：全部邏輯與資料（行程、STAYS、TRANSPORT、PODCASTS、題目、路由）
   - `app.css`、`index.html`、`sw.js`（network-first service worker，快取名稱 `ftg-vX`，不快取跨網域請求）
-  - **每次改動都要把 index.html 與 sw.js 的版本號一起 +1**，目前是 **3.0**（含 `v3.js` 方案 B 5-Tab 架構與畢卡索導覽館）
+  - **每次改動都要把 index.html 與 sw.js 的版本號一起 +1**，目前是 **3.1**（含 RWD 排版防孤字、復古大地色點歌機、阿爾罕布拉宮 11 站導覽、巴塞隆納美食伴手禮指南）
   - 本機資料：localStorage（前綴 `ftg:`）＋ IndexedDB（photos / queue / pokedex）
 - `apps-script/Code.gs`（v5）：Google Apps Script 後端，寫 Google 試算表與 Drive 資料夾。**使用者必須自己貼上並重新部署**，agent 無法部署。
 - `腳本/`：各城市的內容 markdown（00-總覽.md 是總表）。
