@@ -15,7 +15,7 @@
   --noise:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .32  0 0 0 0 .27  0 0 0 0 .2  0 0 0 .55 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='.28'/></svg>");
 }
 @media (prefers-color-scheme: dark){
-  :root{
+  :root:not([data-theme="light"]){
     --paper:#1D1B18; --bg:#1D1B18; --card:#262320; --sunken:#312D28;
     --line:rgba(238,229,211,.18); --line-strong:rgba(238,229,211,.5);
     --fg:#EEE5D3; --ink:#EEE5D3; --muted:#AFA697;
@@ -26,6 +26,17 @@
     --sep:rgba(238,229,211,.12);
     --blend:normal;
   }
+}
+:root[data-theme="dark"]{
+  --paper:#1D1B18; --bg:#1D1B18; --card:#262320; --sunken:#312D28;
+  --line:rgba(238,229,211,.18); --line-strong:rgba(238,229,211,.5);
+  --fg:#EEE5D3; --ink:#EEE5D3; --muted:#AFA697;
+  --ochre:#E5A445; --orange:#E08A45; --rust:#E58A55; --teal:#7FA09C; --slate:#8C908C; --sand:#8A7C66;
+  --primary:#E9A75A; --primary-fill:#E5A445; --on-primary:#1D1B18;
+  --good:#9CC2A6; --good-bg:#24312A; --bad:#F09A82; --bad-bg:#3A231C;
+  --warn:#F0B562; --warn-bg:#3A2B17; --plan:#9DBDB8; --plan-bg:#1F2B2A;
+  --sep:rgba(238,229,211,.12);
+  --blend:normal;
 }
 
 /* ---------- 紙張與格線 ---------- */
@@ -639,3 +650,137 @@ details.stay[open] summary{border-bottom:1px solid var(--line)}
 .vrec.on .vinyl{outline:3px solid var(--primary,#b85338);outline-offset:2px}
 .vrec small{font-size:11px;opacity:.75}
 .vrec .vt{font-size:13px;line-height:1.35;text-align:center;font-weight:600}
+
+/* ---------- v3.0：方案 B 頂部列、單日儀表板、全站搜尋、畢卡索立體派館、旅遊書筆記、日期圖鑑 ---------- */
+.v3-topbar{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.v3-search-btn{flex:1;display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;border:1.5px solid var(--line-strong);background:var(--card);color:var(--muted);border-radius:10px;cursor:pointer;text-align:left;font-size:14px}
+.v3-search-btn:hover{border-color:var(--primary);color:var(--fg)}
+.v3-icon-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:40px;min-width:40px;padding:0 10px;border:1.5px solid var(--line-strong);background:var(--card);color:var(--fg);border-radius:10px;text-decoration:none;cursor:pointer;font-size:13.5px;font-weight:700;white-space:nowrap}
+.v3-icon-btn:hover{border-color:var(--primary)}
+
+/* 搜尋視窗 */
+.v3-modal{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.62);backdrop-filter:blur(4px);display:flex;align-items:flex-start;justify-content:center;padding:14px}
+.v3-modal[hidden]{display:none}
+.v3-modal-box{width:100%;max-width:640px;max-height:86vh;display:flex;flex-direction:column;background:var(--bg);border:1.5px solid var(--line-strong);border-radius:14px;overflow:hidden;box-shadow:0 18px 48px rgba(0,0,0,.4)}
+.v3-search-head{display:flex;align-items:center;gap:8px;padding:12px;background:var(--card);border-bottom:1px solid var(--line)}
+.v3-search-head input{flex:1;min-width:0;height:42px;padding:0 12px;border:1.5px solid var(--primary);border-radius:8px;background:var(--bg);color:var(--fg);font-size:16px}
+.v3-search-body{overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.v3-sr-item{display:flex;flex-direction:column;gap:2px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:8px;text-decoration:none;color:var(--fg);cursor:pointer;text-align:left}
+.v3-sr-item:hover{border-color:var(--primary)}
+.v3-sr-tag{font-size:11.5px;font-weight:800;color:var(--primary)}
+.v3-sr-title{font-size:15px;font-weight:700;line-height:1.35}
+.v3-sr-sub{font-size:13px;color:var(--muted);line-height:1.45}
+
+/* 日期橫向滑動列 */
+.day-controls{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.phase-pills{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.phase-pills::-webkit-scrollbar{display:none}
+.phase-pill{flex:0 0 auto;padding:6px 12px;border-radius:99px;border:1px solid var(--line-strong);background:var(--card);color:var(--fg);font-size:13px;font-weight:700;cursor:pointer}
+.phase-pill.on{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.day-strip{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 12px;scroll-snap-type:x proximity;margin:0 -4px}
+.day-pill{flex:0 0 auto;min-width:74px;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--fg);text-align:center;cursor:pointer;scroll-snap-align:center;display:flex;flex-direction:column;gap:2px;transition:transform .12s}
+.day-pill .dp-d{font-size:15px;font-weight:900;line-height:1.2}
+.day-pill .dp-w{font-size:11px;color:var(--muted)}
+.day-pill .dp-c{font-size:11.5px;font-weight:700;color:var(--primary);white-space:nowrap}
+.day-pill.on{background:var(--primary);border-color:var(--primary);color:var(--on-primary);transform:translateY(-2px)}
+.day-pill.on .dp-w,.day-pill.on .dp-c{color:var(--on-primary);opacity:.92}
+.day-pill.is-today{box-shadow:0 0 0 2px var(--good)}
+
+/* 今日摘要膠囊 */
+.hub-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:12px 0 16px}
+.hub-box{background:var(--card);border:1px solid var(--line-strong);border-left:4px solid var(--primary);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.hub-box.stay{border-left-color:var(--teal)}
+.hub-k{font-size:11.5px;font-weight:800;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+.hub-v{font-size:15.5px;font-weight:800;line-height:1.35}
+.hub-s{font-size:13px;color:var(--muted);line-height:1.45}
+
+/* 清爽時間軸卡片 */
+.tlist{display:flex;flex-direction:column;gap:10px;margin:10px 0 18px}
+.tcard{background:var(--card);border:1px solid var(--line-strong);border-radius:10px;padding:13px 14px;display:flex;flex-direction:column;gap:8px}
+.tcard.opt{border-style:dashed;border-color:var(--line);background:var(--sunken);opacity:.94}
+.tcard-top{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.tcard-time{display:inline-flex;align-items:center;padding:2px 9px;border-radius:6px;background:var(--primary-fill);color:var(--on-primary);font-family:var(--mono);font-size:12.5px;font-weight:800;line-height:1.5;white-space:nowrap}
+.tcard.opt .tcard-time{background:var(--sunken);color:var(--fg);border:1px solid var(--line-strong)}
+.tcard-title{font-size:16.5px;font-weight:800;line-height:1.4;flex:1;min-width:180px}
+.tcard-note{font-size:14px;color:var(--muted);line-height:1.6}
+.tcard-more{border-top:1px dashed var(--line);padding-top:8px}
+.tcard-more summary{cursor:pointer;font-size:13.5px;font-weight:700;color:var(--primary);list-style:none}
+.tcard-more summary::-webkit-details-marker{display:none}
+.tcard-more summary::before{content:'▸ '}
+.tcard-more[open] summary::before{content:'▾ '}
+.tcard-more p{margin:6px 0 0;font-size:14px;line-height:1.65}
+.tcard-actions{display:flex;gap:8px;flex-wrap:wrap;padding-top:2px}
+.tcard-actions .btn.small{min-height:34px;padding:0 11px;font-size:13px;border-radius:8px}
+
+/* 30 天精簡總表 */
+.ov-row{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:8px;cursor:pointer;text-align:left;width:100%;color:var(--fg)}
+.ov-row:hover{border-color:var(--primary)}
+.ov-date{flex:0 0 74px;font-weight:900;font-size:14px;color:var(--primary)}
+.ov-city{flex:0 0 76px;font-size:12.5px;font-weight:700;color:var(--muted)}
+.ov-main{flex:1;min-width:0;font-size:14px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- 畢卡索立體派展間館（非黑膠・畫室調色盤風格） ---------- */
+.cubist-hero{position:relative;overflow:hidden;border:2px solid var(--ink);background:linear-gradient(125deg,#1E4D7B 0%,#1E4D7B 36%,#C86D68 36%,#C86D68 64%,#D89B3C 64%,#D89B3C 84%,#24231F 84%,#24231F 100%);padding:18px;border-radius:4px;margin:8px 0 16px;color:#fff}
+.cubist-hero-in{background:rgba(24,23,20,.84);backdrop-filter:blur(2px);padding:16px;border-left:5px solid #E39B2D}
+.cubist-hero h1{color:#fff;margin:2px 0 6px;font-size:26px}
+.cubist-hero h1::after{background:#E39B2D}
+.cubist-hero p{color:rgba(255,255,255,.88);font-size:14.5px;margin:0}
+.p-room-nav{display:flex;gap:6px;overflow-x:auto;padding:4px 0 12px}
+.p-room-tab{flex:0 0 auto;padding:8px 12px;border:1.5px solid var(--line-strong);background:var(--card);color:var(--fg);font-size:13.5px;font-weight:800;cursor:pointer;border-radius:4px}
+.p-room-tab.on{color:#fff;border-color:transparent}
+.p-room-card{background:var(--card);border:2px solid var(--line-strong);border-radius:4px;overflow:hidden;margin:0 0 16px}
+.p-room-head{padding:14px 16px;color:#fff;display:flex;justify-content:space-between;align-items:flex-end;gap:10px;position:relative}
+.p-room-head::after{content:"";position:absolute;right:-18px;top:-18px;width:96px;height:96px;background:rgba(255,255,255,.12);transform:rotate(24deg)}
+.p-room-badge{font:700 11px/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;opacity:.9}
+.p-room-head h3{margin:2px 0 0;font-size:20px;color:#fff}
+.p-room-body{padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.p-mode-seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.p-mode-btn{padding:10px 8px;border:1.5px solid var(--line-strong);background:var(--sunken);color:var(--fg);font-weight:800;font-size:14px;border-radius:6px;cursor:pointer}
+.p-mode-btn.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.p-track-btn{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border:1.5px solid var(--line-strong);background:var(--bg);color:var(--fg);border-radius:6px;cursor:pointer;text-align:left}
+.p-track-btn.playing{border-color:var(--primary);box-shadow:inset 4px 0 0 var(--primary)}
+.p-swatch{width:40px;height:40px;flex:0 0 40px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;font-weight:900;border-radius:4px;position:relative;overflow:hidden}
+.p-swatch.playing::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(-45deg,rgba(255,255,255,.22) 0 4px,transparent 4px 8px);animation:pslide 1.4s linear infinite}
+@keyframes pslide{from{background-position:0 0}to{background-position:22px 0}}
+.p-track-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.p-track-meta b{font-size:15px;line-height:1.35}
+.p-track-meta span{font-size:12.5px;color:var(--muted);line-height:1.45}
+
+/* ---------- 旅遊書素材筆記（評星＋選擇題＋自由輸入） ---------- */
+.tbook-card{background:var(--card);border:1.5px solid var(--primary);border-radius:10px;padding:16px;margin:18px 0}
+.tbook-stars{display:flex;gap:6px;margin:8px 0 12px}
+.tbook-star{width:42px;height:42px;border-radius:8px;border:1.5px solid var(--line-strong);background:var(--bg);font-size:22px;cursor:pointer;color:var(--muted);display:flex;align-items:center;justify-content:center}
+.tbook-star.on{background:var(--warn-bg);border-color:var(--ochre);color:#E39B2D}
+.tbook-q{margin:12px 0}
+.tbook-q-label{font-size:14.5px;font-weight:800;margin-bottom:6px;display:block}
+.tbook-opts{display:flex;flex-wrap:wrap;gap:7px}
+.tbook-opt{padding:7px 12px;border-radius:99px;border:1.5px solid var(--line-strong);background:var(--bg);color:var(--fg);font-size:13.5px;cursor:pointer;text-align:left}
+.tbook-opt.on{background:var(--primary);border-color:var(--primary);color:var(--on-primary);font-weight:700}
+.tbook-custom{width:100%;margin-top:8px;padding:9px 11px;border:1.5px solid var(--line-strong);border-radius:8px;background:var(--bg);color:var(--fg);font-size:14.5px}
+
+/* ---------- 合併旗幟＋按日期排列圖鑑 ---------- */
+.dex-day-group{background:var(--card);border:1px solid var(--line-strong);border-radius:10px;padding:12px 14px;margin:0 0 12px}
+.dex-day-head{display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;list-style:none}
+.dex-day-head::-webkit-details-marker{display:none}
+.dex-day-title{font-size:16px;font-weight:800}
+.dex-mini-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.dex-mini-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.dex-mini-item.done{border-color:var(--good);background:var(--good-bg)}
+.dex-mini-ico{width:40px;height:32px;flex:0 0 40px;display:flex;align-items:center;justify-content:center;font-size:22px;border-radius:4px;overflow:hidden}
+.dex-mini-txt{flex:1;min-width:0}
+.dex-mini-txt b{display:block;font-size:14px;line-height:1.35}
+.dex-mini-txt span{display:block;font-size:12px;color:var(--muted);line-height:1.4}
+
+/* 探索頁黑膠電台與卡片格 */
+.radio-grid{display:flex;flex-direction:column;gap:10px;margin:10px 0 18px}
+.radio-city{background:var(--card);border:1px solid var(--line-strong);border-radius:10px;padding:12px 14px}
+.radio-city-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.radio-tracks{display:flex;flex-direction:column;gap:6px}
+.radio-tr{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);cursor:pointer;text-align:left;width:100%}
+.radio-tr:hover,.radio-tr.on{border-color:var(--primary)}
+.util-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 18px}
+.util-tile{display:flex;flex-direction:column;gap:4px;padding:14px;background:var(--card);border:1.5px solid var(--line-strong);border-radius:10px;text-decoration:none;color:var(--fg)}
+.util-tile:hover{border-color:var(--primary)}
+.util-tile .ut-i{font-size:26px}
+.util-tile b{font-size:15.5px}
+.util-tile span{font-size:12.5px;color:var(--muted);line-height:1.4}

@@ -1,6 +1,6 @@
 ﻿'use strict';
 /* 家族任務遊戲 — single-page app. Content comes from content.json (generated from the script). */
-const APP_VERSION = '2.7.1';
+const APP_VERSION = '3.0';
 const TRIP_START = '2026-12-09';
 const TRIP_END = '2027-01-06';
 
@@ -326,7 +326,12 @@ function handleJoin() {
 
 /* ---------- router ---------- */
 const routes = [];
-function route(pattern, fn) { routes.push([new RegExp('^' + pattern.replace(/:(\w+)/g, '([^/]+)') + '$'), fn]); }
+function route(pattern, fn) { routes.push([new RegExp('^' + pattern.replace(/:(\w+)/g, '([^/]+)') + '$'), fn, pattern]); }
+function replaceRoute(pattern, fn) {
+  const re = new RegExp('^' + pattern.replace(/:(\w+)/g, '([^/]+)') + '$');
+  const idx = routes.findIndex((r) => r[2] === pattern);
+  if (idx >= 0) routes[idx] = [re, fn, pattern]; else routes.push([re, fn, pattern]);
+}
 function checkDailyStreakPopup() {
   if (!S.player) return;
   const t = today();
@@ -415,9 +420,9 @@ function render() {
 
 function view(html) {
   recordLogin();
-  const topNav = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px;flex-wrap:wrap">
+  const topNav = window.v3TopNav ? window.v3TopNav() : `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px;flex-wrap:wrap">
     <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-      <a class="chip" href="#/flags" style="font-weight:700;color:var(--warn);background:var(--warn-bg)">🔥 連續打卡 ${getStreak()} 天</a>
+      <a class="chip" href="#/pokedex/flags" style="font-weight:700;color:var(--warn);background:var(--warn-bg)">🔥 連續打卡 ${getStreak()} 天</a>
       <a class="chip" href="#/pack" style="font-weight:700">🧳 行前準備</a>
       <a class="chip" href="#/airports" style="font-weight:700">✈️ 機場好好玩</a>
       <a class="chip" href="#/pokedex" style="font-weight:700">🏆 蒐集圖鑑</a>
@@ -426,6 +431,7 @@ function view(html) {
     <a class="btn small ghost" href="itinerario.html" target="_blank" style="min-height:36px;font-size:13px;padding:0 10px;border-color:var(--primary);color:var(--primary)">🇪🇸 西文行程（同事專用）</a>
   </div>`;
   $('#app').innerHTML = '<div class="wrap">' + topNav + html + '</div>';
+  if (window.v3AfterView) window.v3AfterView();
 }
 function back(href, label) { return `<a class="back" href="${href}"><svg class="chev" style="transform:rotate(180deg);stroke:currentColor" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>${esc(label)}</a>`; }
 
@@ -2266,9 +2272,14 @@ route('/card/:id', async (id) => {
       ${quizHtml(card, 'q', '收尾 3 題')}
     </div>`;
 
+    html += (card.id === 'barcelona-s11'
+      ? `<a class="card pcompare-banner" href="#/picasso" style="margin:10px 0 14px"><div class="pcompare-icon">🎨</div><div class="pcompare-text"><b>畢卡索展間導覽＆呼應配樂館（12/10 16:00）</b><span>依 Room 1–16 切換收聽 7 支展間故事導覽與 15 首人生歷程配樂 →</span></div></a>`
+      : '');
     html += (huntHtml + casualHtml);
+    if (window.v3TravelBookHtml) html += window.v3TravelBookHtml(card);
   }
   view(html);
+  if (card.type !== 'city' && window.v3BindTravelBook) window.v3BindTravelBook(card);
   bindQuiz(card);
   $$('[data-jump]').forEach((b) => b.onclick = () => { const target = document.getElementById(b.dataset.jump); if (target) target.scrollIntoView({ behavior: 'smooth' }); });
   $$('[data-like]').forEach((b) => b.onclick = () => {
@@ -6715,11 +6726,13 @@ const PLAN = {
       "aside": "聖露西亞市集是巴塞隆納的聖誕市集，攤位很多，適合買小禮物。"
     },
     {
-      "text": "畢卡索博物館（如果搶到免費票）",
-      "tentative": true,
+      "when": "16:00（已確認）",
+      "text": "畢卡索博物館（Museu Picasso）— 含 7 展間語音導覽與 15 首呼應配樂",
       "spot": "畢卡索",
       "q": "Museu Picasso Barcelona",
-      "aside": "收藏了畢卡索少年時期到青年時期的作品，看得出他在巴塞隆納的成長。"
+      "href": { "label": "🎨 展間導覽＆配樂", "to": "#/picasso" },
+      "note": "已確認 12/10 下午 16:00 入場！點「🎨 展間導覽＆配樂」可依 Room 1–16 切換收聽每間展廳的故事導覽與呼應配樂。",
+      "aside": "收藏了畢卡索少年時期到青年時期的作品與 58 幅《侍女》變奏曲，透過五座中世紀哥德宮殿完整呈現他從巴塞隆納啟程的一生。"
     }
   ],
   '2026-12-11': [
@@ -7663,4 +7676,5 @@ async function start() {
   if (S.server.url) apiGet({ action: 'feed', date: today() }).then(syncMeta).then(pullMine).catch(() => {});
   flush();
 }
-start();
+window.__appStart = start;
+window.addEventListener('DOMContentLoaded', () => { if (!window.__v3Started) start(); });
