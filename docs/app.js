@@ -1,6 +1,6 @@
 ﻿'use strict';
 /* 家族任務遊戲 — single-page app. Content comes from content.json (generated from the script). */
-const APP_VERSION = '3.1';
+const APP_VERSION = '3.2';
 const TRIP_START = '2026-12-09';
 const TRIP_END = '2027-01-06';
 
@@ -1790,8 +1790,9 @@ route('/city/:id', (id) => {
   }).join('');
   const spotItems = city.spots.map((c) => `<a class="item" href="#/card/${c.id}"><div class="t"><b>${esc(c.title)}</b>
     <span>${esc((c.port ? c.port + '・' : '') + (c.game ? '小遊戲：' + c.game.name : '景點卡'))}</span></div>${doneMark(c)}${CHEV}</a>`).join('');
+  const foodCity = city.id === 'guadix' ? 'granada' : city.id;
   view(`${back('#/explore', '探索')} ${CITY_POSTER[city.id] ? posterImg(CITY_POSTER[city.id]) : posterBlock(city.id, CITY_META[city.id] || TRIP_META)}<h1>${esc(city.name)}</h1>${city.intro.map((p) => `<p class="sub">${p}</p>`).join('')}
-    ${city.id === 'barcelona' ? `<a class="card pcompare-banner" href="#/bcn-guide"><div class="pcompare-icon">🍽️</div><div class="pcompare-text"><b>巴塞隆納美食甜點＆伴手禮指南</b><span>16 間精選 Tapas／早午餐／冰淇淋＋4 大必買伴手禮（可依區域篩選＆一鍵導航）→</span></div></a>` : ''}
+    <a class="card pcompare-banner" href="#/food-guide/${foodCity}"><div class="pcompare-icon">🍽️</div><div class="pcompare-text"><b>${esc(city.name)}美食甜點＆伴手禮指南（台灣人口味）</b><span>依類型與區域篩選必點菜色、點心與伴手禮（含一鍵 Google 地圖導航）→</span></div></a>
     ${city.id === 'guadix' ? `<a class="card pcompare-banner" href="#/alhambra" style="border-color:#8E3524"><div class="pcompare-icon">🕌</div><div class="pcompare-text"><b>阿爾罕布拉宮・11 站深度語音導覽館</b><span>依參觀動線逐站收聽（含第 10 站過渡散步導覽）→</span></div></a>` : ''}
     ${shelfHtml(city.id)}
     <h2>城市卡（每天解鎖一張）</h2><div class="list">${cityItems}</div>
@@ -6611,6 +6612,7 @@ function renderCruiseHome() {
   view(`${back('#/', '首頁')}${posterImg(CITY_POSTER.cruise || 'ship')}<h1>${esc(city.name)}</h1>
     <p class="sub">12/12 巴塞隆納上船，12/19 回到巴塞隆納。每個港口都會有一張城市卡、兩張景點卡可以玩。</p>
     <a class="card cdex-promo" href="#/cruisedex"><b>🚢 船上有哪些設施可以玩呢？到圖鑑看看吧！</b><span>免費設施、付費體驗、DISEN家 Aurea 房型的禮遇（含 Il Campo 專屬餐廳）、下船打卡</span></a>
+    <a class="card pcompare-banner" href="#/food-guide/cruise"><div class="pcompare-icon">🍽️</div><div class="pcompare-text"><b>郵輪五港美食甜點＆伴手禮指南（台灣人口味）</b><span>馬賽海鮮、熱那亞青醬、拿坡里披薩＆雪花包、巴勒摩炸飯糰＆修道院卡諾里、突尼斯甜甜圈 →</span></div></a>
     <p class="sub">靠港那天手機很可能沒有網路，題目和拍照照樣能玩，照片回船上再傳。</p>
     <h2>五個港口</h2><div class="port-tiles">${tiles}</div>
     <a class="btn ghost block" href="#/cruise">郵輪靠港：大家想去哪裡（投票）</a>`);

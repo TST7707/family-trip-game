@@ -345,190 +345,88 @@ function renderAlhambraGallery() {
 }
 route('/alhambra', () => renderAlhambraGallery());
 
-/* ---------- 3C. 巴塞隆納美食甜點＆伴手禮地圖指南（#/bcn-guide） ---------- */
-const BCN_GUIDE = [
-  // 1. 西班牙料理、Tapas 與餐酒館
-  { id: 'vinitus', cat: 'tapas', area: 'eixample', areaName: 'Eixample 擴展區', name: 'Vinitus', rate: '4.5', price: '€20–€30', hours: '營業至 01:00',
-    must: '鵝肝小牛排（熟度煎得最剛好）、龍蝦飯（常為每日精選）、白酒',
-    desc: '許多人心目中的巴塞隆納西班牙料理第一名，上菜熱度夠，與 Ciutat Comtal、Cerveceria Catalana 同屬一集團、菜單相似，挑不用排隊的分店即可。',
-    branches: [
-      { label: '本店地圖 (Consell de Cent 333)', q: 'Vinitus, Carrer del Consell de Cent, 333, Barcelona' },
-      { label: '分店地圖 (Aragó 282)', q: 'Vinitus, Carrer d\'Aragó, 282, Barcelona' }
-    ] },
-  { id: 'ciutat', cat: 'tapas', area: 'eixample', areaName: 'Eixample 擴展區', name: 'Ciutat Comtal', rate: '4.4', price: '€20–€30', hours: '營業至 01:00',
-    must: 'Beef tenderloin montadito with foie（鵝肝小牛排 Tapas）',
-    desc: '市中心人氣極高的經典 Tapas 餐廳，地點就在蘭布拉加泰隆尼亞大道上。',
-    branches: [{ label: '餐廳地圖 (Rambla de Catalunya 18)', q: 'Ciutat Comtal, Rambla de Catalunya, 18, Barcelona' }] },
-  { id: 'catalana', cat: 'tapas', area: 'eixample', areaName: 'Eixample 擴展區', name: 'Cervecería Catalana', rate: '4.5', price: '€20–€30', hours: '下午無休・營業至 01:00',
-    must: '各式經典 Tapas、鵝肝牛排系列',
-    desc: '曾出現在《蠟筆小新》動畫中！下午時段不休息，兩三點前往通常只需小排一下，周邊非常好逛。',
-    branches: [{ label: '餐廳地圖 (Mallorca 236)', q: 'Cerveceria Catalana, Carrer de Mallorca, 236, Barcelona' }] },
-  { id: 'extrabar', cat: 'tapas', area: 'gracia', areaName: 'Gràcia 恩典區', name: 'Extra Bar', rate: '4.8', price: '€30–€40', hours: '傍晚起營業（週二 18:00 開）',
-    must: '精緻創意 Tapas 小點、特調飲品',
-    desc: '店面小巧精緻，但吃過同集團多間店的網友普遍評價其料理水準更勝一籌。',
-    branches: [{ label: '餐廳地圖 (Torrent de l\'Olla 79)', q: 'Extra Bar, Carrer del Torrent de l\'Olla, 79, Barcelona' }] },
-  { id: 'colom', cat: 'tapas', area: 'oldtown', areaName: 'Ciutat Vella 舊城區', name: 'Colom Restaurant', rate: '4.7', price: '€20–€30', hours: '12:30 起營業',
-    must: '西班牙海鮮飯（Paella）、Sangria 水果酒',
-    desc: '氣氛熱絡、服務生非常熱情互動，用餐體驗極佳（另有分店 Colom Poblenou）。',
-    branches: [
-      { label: '本店地圖 (Plaça de Pau Vila 1)', q: 'Colom Restaurant, Plaça de Pau Vila, 1, Barcelona' },
-      { label: 'Poblenou 分店', q: 'Colom Poblenou Barcelona' }
-    ] },
-  { id: 'elglop', cat: 'tapas', area: 'gracia', areaName: 'Gràcia／聖家堂旁', name: 'Taverna El Glop', rate: '4.5', price: '€20–€30', hours: '11:00 起營業',
-    must: '海鮮燉飯、碳烤海鮮與道地加泰隆尼亞料理',
-    desc: '網友心中的第一名愛店！另有加泰隆尼亞廣場與靠近聖家堂的 El Glop Gaudí 分店，逛完聖家堂順路吃超方便。',
-    branches: [
-      { label: 'Gràcia 本店', q: 'Taverna El Glop, Carrer de Sant Lluís, 24, Barcelona' },
-      { label: '聖家堂 El Glop Gaudí', q: 'El Glop Gaudí Barcelona' },
-      { label: '加泰隆尼亞廣場店', q: 'El Glop Plaça Catalunya Barcelona' }
-    ] },
-  { id: '7portes', cat: 'tapas', area: 'oldtown', areaName: 'Ciutat Vella 舊城港邊', name: '7 Portes', rate: '4.4', price: '€30–€80', hours: '12:45 起營業',
-    must: '傳統加泰隆尼亞海鮮飯、經典海鮮料理',
-    desc: '當地人也大力推薦的百年老字號餐廳，裝潢典雅有歷史感。',
-    branches: [{ label: '餐廳地圖 (Pg. d\'Isabel II, 14)', q: '7 Portes, Passeig d\'Isabel II, 14, Barcelona' }] },
-  { id: 'tapeo', cat: 'tapas', area: 'oldtown', areaName: 'Born 波恩區（畢卡索旁）', name: 'Tapeo', rate: '4.5', price: '€20–€30', hours: '12:00 起營業',
-    must: '各式 Tapas（網友評價「隨便點隨便好吃」）',
-    desc: '就在畢卡索博物館同一條蒙卡達街上（29 號）！12/10 逛完畢卡索博物館走路 1 分鐘就到，另有 Gràcia 分店。',
-    branches: [
-      { label: 'Born 店（畢卡索旁）', q: 'Tapeo, Carrer de Montcada, 29, Barcelona' },
-      { label: 'Gràcia 分店', q: 'Tapeo Gràcia Barcelona' }
-    ] },
-  { id: 'zed', cat: 'tapas', area: 'eixample', areaName: 'Eixample（聖家堂附近）', name: 'Zed', rate: '4.7', price: '€20–€30', hours: '13:00 起營業',
-    must: '生牛肉（Carpaccio / Tartare）、白酒 Sangria',
-    desc: '讓網友驚豔為「整趟旅程最好吃」的寶藏餐廳！距離聖家堂也不遠。',
-    branches: [{ label: '餐廳地圖 (València 399)', q: 'Zed, Carrer de València, 399, Barcelona' }] },
+/* ---------- 3C. 全旅程各城市美食甜點＆伴手禮口袋指南（台灣人口味嚴選：#/food-guide/:city） ---------- */
+let fgCity = 'barcelona';
+let fgCat = 'all';
+let fgArea = 'all';
 
-  // 2. 早午餐與異國料理
-  { id: 'littlefern', cat: 'brunch', area: 'other', areaName: 'Sant Martí / Poblenou', name: 'LITTLE FERN', rate: '4.6', price: '€10–€20', hours: '09:00 起營業',
-    must: '紐西蘭風早午餐鹹食主餐與咖啡',
-    desc: '網友認證在巴塞隆納吃過最好吃的紐西蘭風早午餐店（註：抹茶拿鐵口味偏淡，建議點主食與咖啡即可）。',
-    branches: [{ label: '餐廳地圖 (Pere IV, 168)', q: 'Little Fern Cafe, Carrer de Pere IV, 168, Barcelona' }] },
-  { id: 'seoul', cat: 'brunch', area: 'gracia', areaName: 'Gràcia 恩典區', name: 'SEOUL PEOPLE 서울사람들', rate: '4.9', price: '€20–€30', hours: '13:00 起營業',
-    must: '道地韓式熱湯與料理',
-    desc: '由韓國人經營的超高評分韓式餐廳，吃膩西班牙冷食、想喝熱呼呼熱湯或換口味時的救星！',
-    branches: [{ label: '餐廳地圖 (Sant Gabriel 2)', q: 'SEOUL PEOPLE, Carrer de Sant Gabriel, 2, Barcelona' }] },
+function foodCityForDate(iso) {
+  const u = C.unlock[iso];
+  if (!u) return 'barcelona';
+  if (u[0] === 'guadix') return 'granada';
+  return FOOD_CITIES.some((c) => c.id === u[0]) ? u[0] : 'barcelona';
+}
 
-  // 3. 甜點、起司蛋糕與義式冰淇淋
-  { id: 'delacrem', cat: 'sweet', area: 'eixample', areaName: 'Eixample 擴展區', name: 'DeLaCrem', rate: '4.6', price: '€1–€10', hours: '營業至 00:30',
-    must: '開心果（Pistachio）、羅勒芭樂（Basil + Guava）',
-    desc: '巴塞隆納極具代表性的手工義式冰淇淋名店，另有 delaCrem Terra 與 delaCrem Creativa 兩間分店。',
-    branches: [
-      { label: '本店 (Enric Granados 15)', q: 'DeLaCrem, Carrer d\'Enric Granados, 15, Barcelona' },
-      { label: 'delaCrem Terra', q: 'delaCrem Terra Barcelona' },
-      { label: 'delaCrem Creativa', q: 'delaCrem Creativa Barcelona' }
-    ] },
-  { id: 'bilmonte', cat: 'sweet', area: 'eixample', areaName: 'Eixample 擴展區', name: 'Bilmonte', rate: '4.9', price: '€1–€10', hours: '營業至 01:00',
-    must: '雙倍開心果（Doubled Pistachio）、特濃海鹽黑巧克力（Extra Dark Salted Chocolate）',
-    desc: '口碑爆棚的 4.9 星手工義式冰淇淋店，就在 Vinitus 附近不遠。',
-    branches: [{ label: '門市地圖 (Consell de Cent 282)', q: 'Bilmonte, Carrer del Consell de Cent, 282, Barcelona' }] },
-  { id: 'joncake', cat: 'sweet', area: 'oldtown', areaName: 'Ciutat Vella 舊城區', name: 'Jon Cake', rate: '4.4', price: '€1–€10', hours: '08:00 起營業',
-    must: '現切巴斯克起司蛋糕（一片約 €4 多）',
-    desc: '巴塞隆納最知名巴斯克起司蛋糕專賣店！建議平日前往避開人龍，本店在舊城區請留意隨身財物（另有 Poblenou 與 JONCAKE & Wines）。',
-    branches: [
-      { label: '舊城本店 (Sant Pere Més Baix 36)', q: 'Jon Cake, Carrer de Sant Pere Més Baix, 36, Barcelona' },
-      { label: 'JONCAKE Poblenou', q: 'Jon Cake Poblenou Barcelona' },
-      { label: 'JONCAKE & Wines', q: 'Jon Cake & Wines Barcelona' }
-    ] },
-  { id: 'couleur', cat: 'sweet', area: 'oldtown', areaName: 'Ciutat Vella 舊城區', name: 'Couleur Café Barcelona', rate: '4.8', price: '€1–€10', hours: '咖啡甜點館',
-    must: '手作甜點、精品咖啡',
-    desc: '就在 Jon Cake 旁邊幾步路！老闆會說一點中文且非常親切，排不到 Jon Cake 時是絕佳替代選擇。',
-    branches: [{ label: '咖啡店地圖 (Sant Pere Més Baix 54)', q: 'Couleur Café Barcelona, Carrer de Sant Pere Més Baix, 54, Barcelona' }] },
-  { id: 'uaala', cat: 'sweet', area: 'other', areaName: 'Tibidabo 纜車附近', name: 'Uaala! Gelateria i Cafeteria', rate: '4.8', price: '€1–€10', hours: '09:00 起營業',
-    must: '吉拿棒沾巧克力、巧克力鬆餅、冰淇淋',
-    desc: '位於前往 Tibidabo 聖心聖殿的纜車附近，看日落前後順道吃吉拿棒與冰淇淋超愜意。',
-    branches: [{ label: '門市地圖 (Alberes 29)', q: 'Uaala Gelateria, Carrer de les Alberes, 29, Barcelona' }] },
-
-  // 4. 伴手禮推薦與購買地點
-  { id: 'lachinata', cat: 'gift', area: 'eixample', areaName: '擴展區／波恩區／拉瓦爾區', name: 'La Chinata｜特級初榨橄欖油與橄欖周邊', rate: '伴手禮', price: '親民好買', hours: '市區多家分店',
-    must: '特級初榨橄欖油、護手霜、橄欖香皂等天然保養品',
-    desc: '西班牙百年橄欖油品牌，品質好又親民，送禮自用兩相宜。',
-    branches: [
-      { label: '擴展區 (Diputació 262)', q: 'La Chinata, Carrer de la Diputació, 262, Barcelona' },
-      { label: '波恩區 (Pg. del Born 11)', q: 'La Chinata, Passeig del Born, 11, Barcelona' },
-      { label: '拉瓦爾區 (Àngels 20)', q: 'La Chinata, Carrer dels Àngels, 20, Barcelona' }
-    ] },
-  { id: 'vicens', cat: 'gift', area: 'oldtown', areaName: '聖家堂／米拉之家／哥德區等 5 店', name: 'TORRONS VICENS｜西班牙傳統杜隆糖（牛軋糖）', rate: '伴手禮', price: '多款禮盒', hours: '各大景點與地鐵口皆有',
-    must: '加泰隆尼亞百年杜隆糖（現場常提供試吃與精緻禮盒）',
-    desc: '加泰隆尼亞百年名店，口感豐富、香甜不膩，聖誕節期間買來送人最應景！',
-    branches: [
-      { label: '聖家堂旁門市', q: 'Torrons Vicens Sagrada Familia Barcelona' },
-      { label: '米拉之家旁門市', q: 'Torrons Vicens La Pedrera Barcelona' },
-      { label: '感恩大道店', q: 'Torrons Vicens Passeig de Gràcia Barcelona' },
-      { label: '加泰隆尼亞廣場店', q: 'Torrons Vicens Plaça Catalunya Barcelona' },
-      { label: '哥德區 Petritxol 店', q: 'Torrons Vicens Carrer de Petritxol Barcelona' }
-    ] },
-  { id: 'calpa', cat: 'gift', area: 'oldtown', areaName: 'Ciutat Vella 哥德區', name: 'Calpa｜巴塞隆納花磚與高第印花手工包', rate: '伴手禮', price: '約台幣千元內', hours: '哥德區門市',
-    must: '巴塞隆納經典六角花磚＆高第建築印花布包、零錢包',
-    desc: '質感很好、價格非常平實（台幣千元內就能入手），極具巴塞隆納城市記憶。',
-    branches: [{ label: '哥德區門市 (Ferran 53)', q: 'Calpa, Carrer de Ferran, 53, Barcelona' }] },
-  { id: 'sfshop', cat: 'gift', area: 'other', areaName: '聖家堂官方商店', name: 'Sagrada Familia Souvenir Shop｜限定磁鐵書籤', rate: '限定款', price: '官方正版', hours: '參觀聖家堂出口順買',
-    must: '聖家堂造型限定磁鐵書籤（僅官方商店獨賣）',
-    desc: '省錢撇步：聖家堂限定磁鐵書籤要在官方紀念品店買；但其他一般建築紀念品，路邊小店通常比各大博物館內便宜約 €5！',
-    branches: [{ label: '官方店地圖 (Carrer de la Marina)', q: 'Sagrada Familia Souvenir Shop, Carrer de la Marina, Barcelona' }] }
-];
-
-let bcnCat = 'all';
-let bcnArea = 'all';
-function renderBcnGuide() {
+function renderFoodGuide(cityParam) {
+  if (cityParam && FOOD_CITIES.some((c) => c.id === cityParam) && cityParam !== fgCity) {
+    fgCity = cityParam;
+    fgCat = 'all';
+    fgArea = 'all';
+  }
   const saved = LS.get('bcn_fav', {});
+  const cityMeta = FOOD_CITIES.find((c) => c.id === fgCity) || FOOD_CITIES[0];
+  const cityItems = FOOD_GUIDE_ALL.filter((x) => x.city === fgCity);
+
+  const countOf = (cat) => cityItems.filter((x) => x.cat === cat).length;
   const cats = [
-    ['all', '全部 (' + BCN_GUIDE.length + ')'],
-    ['tapas', '🍽️ 西班牙料理 (9)'],
-    ['brunch', '🥞 早午餐＆異國 (2)'],
-    ['sweet', '🍦 甜點＆冰淇淋 (5)'],
-    ['gift', '🛍️ 伴手禮 (4)']
-  ];
-  const areas = [
-    ['all', '全區'],
-    ['eixample', 'Eixample 擴展區'],
-    ['oldtown', '舊城＆波恩區'],
-    ['gracia', 'Gràcia 恩典區'],
-    ['other', '聖家堂＆其他']
-  ];
-  const list = BCN_GUIDE.filter((x) => (bcnCat === 'all' || x.cat === bcnCat) && (bcnArea === 'all' || x.area === bcnArea));
+    ['all', '全部 (' + cityItems.length + ')'],
+    ['meal', '🍽️ 正餐＆Tapas (' + countOf('meal') + ')'],
+    ['sweet', '🍦 點心＆小吃 (' + countOf('sweet') + ')'],
+    ['gift', '🛍️ 伴手禮 (' + countOf('gift') + ')']
+  ].filter(([k]) => k === 'all' || countOf(k) > 0);
+
+  const uniqueAreas = Array.from(new Set(cityItems.map((x) => x.area)));
+  const list = cityItems.filter((x) => (fgCat === 'all' || x.cat === fgCat) && (fgArea === 'all' || x.area === fgArea));
 
   const cardsHtml = list.map((x) => {
-    const st = saved[x.id] || ''; // '' | 'want' | 'done'
+    const st = saved[x.id] || '';
     return `<article class="bcn-card${st ? ' saved' : ''}">
       <div class="bcn-head">
         <div class="bcn-name">${esc(x.name)}</div>
         <span class="bcn-rate">${x.cat === 'gift' ? '🎁 ' + esc(x.rate) : '★ ' + esc(x.rate)}</span>
       </div>
       <div class="bcn-meta">
-        <span class="chip" style="font-size:11.5px">📍 ${esc(x.areaName)}</span>
+        <span class="chip" style="font-size:11.5px">📍 ${esc(x.area)}</span>
         <span class="chip" style="font-size:11.5px">💶 ${esc(x.price)}</span>
         <span class="chip" style="font-size:11.5px">🕒 ${esc(x.hours)}</span>
       </div>
-      <div class="bcn-must"><b>${x.cat === 'gift' ? '✨ 必買推薦：' : '😋 必吃推薦：'}</b>${esc(x.must)}</div>
+      <div class="bcn-must"><b>${x.cat === 'gift' ? '✨ 推薦必買：' : '😋 推薦必點：'}</b>${esc(x.must)}</div>
       <div class="bcn-desc">${esc(x.desc)}</div>
       <div class="bcn-btns">
         ${x.branches.map((br) => `<a class="btn small ghost" href="${esc(mapUrl(br.q))}" target="_blank" rel="noopener">📍 ${esc(br.label)}</a>`).join('')}
-        <button type="button" class="btn small${st === 'done' ? '' : ' ghost'}" data-bcn-fav="${x.id}">${st === 'done' ? '✓ 已朝聖' : st === 'want' ? '♥ 已收藏想去' : '♡ 標記想去'}</button>
+        <button type="button" class="btn small${st === 'done' ? '' : ' ghost'}" data-fg-fav="${x.id}">${st === 'done' ? '✓ 已朝聖' : st === 'want' ? '♥ 已收藏想去' : '♡ 標記想去'}</button>
       </div>
     </article>`;
   }).join('');
 
-  view(`${back('#/city/barcelona', '巴塞隆納')}
-    <div class="kicker">BARCELONA EAT & SHOP · 口袋名單</div>
-    <h1>巴塞隆納美食甜點＆伴手禮指南</h1>
-    <p class="sub">依「類型」或「所在區域」快速篩選，逛到哪區就吃哪區；每間店都有一鍵 Google 地圖導航！</p>
-    <div class="phase-pills">${cats.map(([k, l]) => `<button type="button" class="phase-pill${bcnCat === k ? ' on' : ''}" data-bcat="${k}">${l}</button>`).join('')}</div>
-    <div class="phase-pills" style="margin-bottom:8px">${areas.map(([k, l]) => `<button type="button" class="phase-pill${bcnArea === k ? ' on' : ''}" data-barea="${k}">${l}</button>`).join('')}</div>
-    ${cardsHtml || '<div class="card"><p class="sub" style="margin:0">這個條件下目前沒有店家，切回「全區」看看吧！</p></div>'}`);
+  view(`${back('#/explore', '探索')}
+    <div class="kicker">TAIWANESE PALATE · 全旅程台灣人口味嚴選</div>
+    <h1>${esc(cityMeta.label)}美食甜點＆伴手禮指南</h1>
+    <p class="sub">整理自台灣旅人（Threads / PTT / Dcard / 部落客）真實口碑，每家都標明<b>推薦必點菜色</b>與一鍵地圖導航！</p>
+    <div class="phase-pills">${FOOD_CITIES.map((c) => `<button type="button" class="phase-pill${fgCity === c.id ? ' on' : ''}" data-fcity="${c.id}">${esc(c.label)}</button>`).join('')}</div>
+    <div class="phase-pills">${cats.map(([k, l]) => `<button type="button" class="phase-pill${fgCat === k ? ' on' : ''}" data-fcat="${k}">${l}</button>`).join('')}</div>
+    ${uniqueAreas.length > 1 ? `<div class="phase-pills" style="margin-bottom:8px">
+      <button type="button" class="phase-pill${fgArea === 'all' ? ' on' : ''}" data-farea="all">全區 / 全部</button>
+      ${uniqueAreas.map((a) => `<button type="button" class="phase-pill${fgArea === a ? ' on' : ''}" data-farea="${esc(a)}">${esc(a)}</button>`).join('')}
+    </div>` : ''}
+    ${cardsHtml || '<div class="card"><p class="sub" style="margin:0">這個篩選條件目前沒有店家，切回「全部」看看吧！</p></div>'}`);
 
-  $$('[data-bcat]').forEach((b) => b.onclick = () => { bcnCat = b.dataset.bcat; renderBcnGuide(); });
-  $$('[data-barea]').forEach((b) => b.onclick = () => { bcnArea = b.dataset.barea; renderBcnGuide(); });
-  $$('[data-bcn-fav]').forEach((b) => b.onclick = () => {
-    const id = b.dataset.bcnFav;
+  $$('[data-fcity]').forEach((b) => b.onclick = () => { location.hash = '#/food-guide/' + b.dataset.fcity; });
+  $$('[data-fcat]').forEach((b) => b.onclick = () => { fgCat = b.dataset.fcat; renderFoodGuide(fgCity); });
+  $$('[data-farea]').forEach((b) => b.onclick = () => { fgArea = b.dataset.farea; renderFoodGuide(fgCity); });
+  $$('[data-fg-fav]').forEach((b) => b.onclick = () => {
+    const id = b.dataset.fgFav;
     const m = LS.get('bcn_fav', {});
     m[id] = m[id] === 'want' ? 'done' : m[id] === 'done' ? '' : 'want';
     if (!m[id]) delete m[id];
     LS.set('bcn_fav', m);
-    const y = window.scrollY; renderBcnGuide(); window.scrollTo(0, y);
+    const y = window.scrollY; renderFoodGuide(fgCity); window.scrollTo(0, y);
   });
   return 'explore';
 }
-route('/bcn-guide', () => renderBcnGuide());
+route('/food-guide', () => renderFoodGuide(fgCity));
+route('/food-guide/:city', (city) => renderFoodGuide(city));
+route('/bcn-guide', () => renderFoodGuide('barcelona'));
 
 /* ---------- 4. 旅遊書靈感筆記（每景點評星 + 選擇題 + 自由輸入 + 匯出） ---------- */
 const TBOOK_REASONS = [
@@ -862,7 +760,7 @@ function renderDayHub(selectedIso) {
         ${dayCityCard ? (unlockedCard
           ? `<a class="btn block" href="#/card/${dayCityCard.id}">🎴 打開今日城市卡：${esc(dayCityCard.title)}</a>`
           : `<div class="sub">🔒 今日城市卡「${esc(dayCityCard.title.split('：')[0])}」將於 ${esc(fmtDate(iso))} 早上解鎖（可到右上角 👤「我的」開啟「預覽全部」提前試玩）</div>`) : ''}
-        ${cityId === 'barcelona' ? `<a class="btn ghost block" href="#/bcn-guide">🍽️ 巴塞隆納美食甜點＆伴手禮口袋指南（16 店＋4 大伴手禮）</a>` : ''}
+        ${(() => { const fc = foodCityForDate(iso); const fm = FOOD_CITIES.find((c) => c.id === fc); return fm ? `<a class="btn ghost block" href="#/food-guide/${fc}">🍽️ ${esc(fm.label)}美食甜點＆伴手禮指南（台灣人口味）</a>` : ''; })()}
         ${iso === '2026-12-27' ? `<a class="btn ghost block" href="#/alhambra">🕌 阿爾罕布拉宮・11 站深度語音導覽館</a>` : ''}
         <div class="row">
           ${portObj ? `<a class="btn small ghost" href="#/port/${portObj.key}">🗺️ ${esc(portObj.name)}下船路線與書架</a>` : (cityObj ? `<a class="btn small ghost" href="#/city/${cityObj.id}">🏙️ ${esc(cityObj.name)}全部景點卡與書架</a>` : '')}
@@ -983,9 +881,9 @@ route('/explore', () => {
       <div class="pcompare-icon">🕌</div>
       <div class="pcompare-text"><b>阿爾罕布拉宮・11 站深度語音導覽館（12/27 14:30）</b><span>依紅堡動線收聽 11 站語音（含第 10 站過渡散步導覽）</span></div>
     </a>
-    <a class="card pcompare-banner" href="#/bcn-guide" style="border-color:var(--ochre)">
+    <a class="card pcompare-banner" href="#/food-guide/barcelona" style="border-color:var(--ochre)">
       <div class="pcompare-icon">🍽️</div>
-      <div class="pcompare-text"><b>巴塞隆納美食甜點＆伴手禮指南</b><span>16 間精選餐廳與冰淇淋＋4 大必買伴手禮（可依區域篩選＆導航）</span></div>
+      <div class="pcompare-text"><b>全旅程美食甜點＆伴手禮指南（台灣人口味嚴選 ${FOOD_GUIDE_ALL.length} 筆）</b><span>巴塞隆納、郵輪五港、塞維亞、格拉那達、哥多華、馬德里必點菜色＆導航</span></div>
     </a>
     <a class="card pcompare-banner" href="#/pompeii-compare">
       <div class="pcompare-icon">🌋</div>
@@ -1418,7 +1316,7 @@ function paintSearchResults(raw) {
   if (!box) return;
   const q = (raw || '').trim().toLowerCase();
   if (!q) {
-    const hot = ['畢卡索', '阿爾罕布拉', '鵝肝', '開心果', '橄欖油', '蒙特塞拉特', '龍達', '塞哥維亞', '高鐵', '民宿'];
+    const hot = ['燉牛尾', '蒜蝦', '雪花包', '炸飯糰', '鵝肝', '開心果', '畢卡索', '阿爾罕布拉', '蒙特塞拉特', '頸紋霜'];
     box.innerHTML = `<p class="sub" style="margin:4px 0 6px">熱門快速搜尋：</p>
       <div class="row">${hot.map((w) => `<button type="button" class="tbook-opt" data-hot="${w}">${w}</button>`).join('')}</div>`;
     $$('[data-hot]', box).forEach((b) => b.onclick = () => { $('#v3-q').value = b.dataset.hot; paintSearchResults(b.dataset.hot); });
@@ -1443,10 +1341,11 @@ function paintSearchResults(raw) {
       hits.push({ tag: `🕌 阿爾罕布拉 #${s.n}`, title: s.title, sub: s.zone, to: '#/alhambra' });
     }
   }
-  // 2C. 巴塞隆納美食與伴手禮
-  for (const b of BCN_GUIDE) {
-    if ([b.name, b.areaName, b.must, b.desc, ...b.branches.map((x) => x.label)].join(' ').toLowerCase().includes(q)) {
-      hits.push({ tag: b.cat === 'gift' ? '🛍️ 巴塞伴手禮' : '🍽️ 巴塞美食', title: b.name + '（' + b.areaName + '）', sub: b.must, to: '#/bcn-guide' });
+  // 2C. 全旅程各城市美食與伴手禮
+  for (const b of FOOD_GUIDE_ALL) {
+    const cm = FOOD_CITIES.find((c) => c.id === b.city);
+    if ([b.name, b.area, cm ? cm.label : '', b.must, b.desc, ...b.branches.map((x) => x.label)].join(' ').toLowerCase().includes(q)) {
+      hits.push({ tag: (b.cat === 'gift' ? '🛍️ 伴手禮 · ' : '🍽️ 美食 · ') + (cm ? cm.label : ''), title: b.name + '（' + b.area + '）', sub: b.must, to: '#/food-guide/' + b.city });
     }
   }
   // 3. 交通
