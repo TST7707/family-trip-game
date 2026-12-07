@@ -405,7 +405,7 @@ function renderFoodGuide(cityParam) {
   view(`${back('#/explore', '探索')}
     <div class="kicker">TAIWANESE PALATE · 全旅程台灣人口味嚴選</div>
     <h1>${esc(cityMeta.label)}美食甜點＆伴手禮指南</h1>
-    <p class="sub">整理自台灣旅人（Threads / PTT / Dcard / 部落客）真實口碑，每家都標明<b>推薦必點菜色</b>與一鍵地圖導航！</p>
+    <p class="sub">整理自台灣鄉民跟脆友（Threads / PTT / Dcard / 部落客）真實口碑，每家都標明<b>推薦必點菜色</b>與地圖導航！</p>
     <div class="phase-pills">${FOOD_CITIES.map((c) => `<button type="button" class="phase-pill${fgCity === c.id ? ' on' : ''}" data-fcity="${c.id}">${esc(c.label)}</button>`).join('')}</div>
     <div class="phase-pills">${cats.map(([k, l]) => `<button type="button" class="phase-pill${fgCat === k ? ' on' : ''}" data-fcat="${k}">${l}</button>`).join('')}</div>
     ${uniqueAreas.length > 1 ? `<div class="phase-pills" style="margin-bottom:8px">
