@@ -1,6 +1,6 @@
 ﻿'use strict';
 /* 家族任務遊戲 — single-page app. Content comes from content.json (generated from the script). */
-const APP_VERSION = '3.4';
+const APP_VERSION = '3.5';
 const TRIP_START = '2026-12-09';
 const TRIP_END = '2027-01-06';
 
@@ -6739,6 +6739,22 @@ const STAYS = [
 ];
 /* 每天的行程。who:'trio' 表示只有 Disen家（郵輪組），who:'leo' 表示只有 Leo家。tentative 表示還不確定或是推薦。aside 是延伸賞析。 */
 const PLAN = {
+  '2026-12-08': [
+    {
+      "who": "leo",
+      "text": "【啟程出發】桃園國際機場候機室文化巡禮＆啟程大合照",
+      "q": "Taiwan Taoyuan International Airport",
+      "href": { "label": "✈️ 桃園機場手帳", "to": "#/airports/tpe" },
+      "note": "Leo家 4 人出發！候機時別忘記去第二航廈找木育森林、春池琉璃、布袋戲等文化角落，還有桃園機場世界名次多選題可以玩。"
+    },
+    {
+      "who": "leo",
+      "text": "杜拜國際機場 T3 跨洲轉機巡禮",
+      "q": "Dubai International Airport Terminal 3",
+      "href": { "label": "✈️ 杜拜機場手帳", "to": "#/airports/dxb" },
+      "note": "走進全世界樓地板面積最大的沙漠超級方舟航廈，在轉機空檔看看這座 24 小時不夜城。"
+    }
+  ],
   '2026-12-09': [
     {
       "text": "聖家堂前方的聖誕市集",

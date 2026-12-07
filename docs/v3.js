@@ -603,17 +603,46 @@ route('/travelbook', () => {
 
 /* ---------- 5. 單日旅程儀表板（Day Hub：#/, #/day/:date, #/trip, #/today） ---------- */
 const PHASES = [
-  { id: 'all', label: '全部 29 天', from: '2026-12-09', to: '2027-01-06' },
-  { id: 'bcn1', label: '巴塞(上)', from: '2026-12-09', to: '2026-12-12' },
+  { id: 'all', label: '全部 30 天', from: '2026-12-08', to: '2027-01-06' },
+  { id: 'bcn1', label: '巴塞(上)', from: '2026-12-08', to: '2026-12-12' },
   { id: 'cruise', label: '地中海郵輪', from: '2026-12-13', to: '2026-12-18' },
   { id: 'bcn2', label: '巴塞(下)', from: '2026-12-19', to: '2026-12-21' },
   { id: 'south', label: '安達魯西亞', from: '2026-12-22', to: '2026-12-30' },
   { id: 'madrid', label: '馬德里', from: '2026-12-31', to: '2027-01-06' }
 ];
 
+const DAY_AIRPORTS = {
+  '2026-12-08': [
+    { id: 'tpe', who: 'Leo家出發', note: '啟程候機室文化尋寶、大合照與世界名次小測驗' },
+    { id: 'dxb', who: 'Leo家轉機', note: '杜拜 T3 沙漠超級方舟建築與轉機觀察' }
+  ],
+  '2026-12-09': [
+    { id: 'bcn', who: 'Leo家抵達', note: '波菲設計的純白花崗岩 T1 航廈＋EES 數位邊境通關須知' }
+  ],
+  '2026-12-10': [
+    { id: 'tpe', who: 'Disen家出發', note: '啟程候機室文化尋寶、大合照與世界名次小測驗' },
+    { id: 'dxb', who: 'Disen家轉機', note: '杜拜 T3 沙漠超級方舟建築與轉機觀察' }
+  ],
+  '2026-12-11': [
+    { id: 'bcn', who: 'Disen家抵達', note: '波菲設計的純白花崗岩 T1 航廈＋EES 數位邊境通關須知' }
+  ],
+  '2026-12-19': [
+    { id: 'bcn', who: 'Disen家離境', note: '郵輪下船後前往 BCN T1 搭機返台（出境 EES 記錄提醒）' },
+    { id: 'dxb', who: 'Disen家轉機', note: '杜拜 T3 轉機返台' }
+  ],
+  '2026-12-20': [
+    { id: 'tpe', who: 'Disen家返抵台灣', note: '平安降落桃園機場！回顧旅程的臺灣手藝遠房親戚' }
+  ],
+  '2027-01-06': [
+    { id: 'mad', who: 'Leo家離境', note: '理察・羅傑斯波浪竹木天幕與彩虹鋼柱 T4 航廈（與桃機 T3 同建築師！）' },
+    { id: 'dxb', who: 'Leo家轉機', note: '杜拜 T3 轉機返台' },
+    { id: 'tpe', who: 'Leo家返台', note: '帶著滿滿回憶回到桃園國際機場' }
+  ]
+};
+
 function allTripDates() {
   const out = [];
-  for (let d = new Date(TRIP_START + 'T00:00:00Z'); ; d = new Date(d.getTime() + 86400000)) {
+  for (let d = new Date('2026-12-08T00:00:00Z'); ; d = new Date(d.getTime() + 86400000)) {
     const iso = d.toISOString().slice(0, 10);
     out.push(iso);
     if (iso >= TRIP_END) break;
@@ -623,12 +652,13 @@ function allTripDates() {
 
 function defaultTripDate() {
   const t = today();
-  if (t >= TRIP_START && t <= TRIP_END) return t;
-  return LS.get('v3_last_day', '') || TRIP_START;
+  if (t >= '2026-12-08' && t <= TRIP_END) return t;
+  return LS.get('v3_last_day', '') || '2026-12-08';
 }
 
 function shortCityForDate(iso) {
   const map = {
+    '2026-12-08': '出發飛行',
     '2026-12-13': '馬賽', '2026-12-14': '熱那亞', '2026-12-15': '龐貝',
     '2026-12-16': '巴勒摩', '2026-12-17': '突尼斯', '2026-12-18': '海上日',
     '2026-12-20': '蒙特塞拉特', '2026-12-25': '龍達', '2026-12-27': '格拉那達',
@@ -650,6 +680,7 @@ function posterKeyForDate(iso) {
 }
 
 function stayForDate(iso) {
+  if (iso === '2026-12-08') return { label: '12/8 啟程', name: '長途航班機上過夜（桃園 → 杜拜 → 巴塞隆納）', addr: '臺灣桃園國際機場出發', q: 'Taiwan Taoyuan International Airport', inout: '12/9 抵達巴塞隆納 BCN T1' };
   if (iso >= '2026-12-09' && iso <= '2026-12-11') return STAYS[0];
   if (iso >= '2026-12-12' && iso <= '2026-12-18') return { label: '12/12 – 12/19', name: 'MSC Euribia 地中海郵輪（船上住宿）', addr: 'Port de Barcelona 登船／海上巡航', q: 'Port de Barcelona', inout: '12/12 中午登船・12/19 早上下船' };
   if (iso >= '2026-12-19' && iso <= '2026-12-21') return STAYS[1];
@@ -784,6 +815,21 @@ function renderDayHub(selectedIso) {
       ? `<div class="dual-posters">${posterImg('barcelona')}${posterImg('ship')}</div>`
       : posterImg(pk);
 
+    // 當日對應機場介紹卡片（12/08 & 12/10 桃機+杜拜、12/09 & 12/11 巴塞隆納、12/19 巴塞+杜拜、12/20 桃機、1/06 馬德里+杜拜+桃機）
+    const dayAirports = (DAY_AIRPORTS[iso] || []).map((da) => {
+      const a = (typeof AIRPORTS_DATA !== 'undefined') ? AIRPORTS_DATA.find((x) => x.id === da.id) : null;
+      if (!a) return '';
+      return `<a class="card pcompare-banner" href="#/airports/${a.id}" style="margin:0 0 10px">
+        <div class="pcompare-icon">${a.flag}</div>
+        <div class="pcompare-text">
+          <div class="row" style="gap:6px"><span class="chip plan" style="font-size:11px;padding:1px 7px">✈️ ${esc(da.who)}</span><span class="chip" style="font-size:11px;padding:1px 7px">${esc(a.code)}</span></div>
+          <b>${esc(a.name)}</b>
+          <span>${esc(a.theme)} — ${esc(da.note)} →</span>
+        </div>
+      </a>`;
+    }).join('');
+    const airportBlock = dayAirports ? `<h2 style="margin-top:16px">✈️ 當日機場介紹與通關手帳</h2>${dayAirports}` : '';
+
     mainBody = `${countdownBanner}
       ${posterHtml}
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:10px">
@@ -804,6 +850,7 @@ function renderDayHub(selectedIso) {
           </div>
         </div>
       </div>
+      ${airportBlock}
       <h2 style="margin-top:16px">當日時間軸（共 ${items.length} 項）</h2>
       <div class="tlist">${timelineHtml || '<div class="card"><p class="sub" style="margin:0">這天自由安排。</p></div>'}</div>
       ${extHtml}`;

@@ -105,7 +105,7 @@ const FOOD_GUIDE_ALL = [
     branches: [{ label: '門市 (Alberes 29)', q: 'Uaala Gelateria, Carrer de les Alberes, 29, Barcelona' }] },
   { id: 'bcn-labperfum', city: 'barcelona', cat: 'gift', area: 'Gràcia 恩典區／Santaló', name: 'LABPERFUM (Eibel & Co)｜巴塞隆納獨立香水工坊', rate: '台灣香民超推', price: '高CP值沙龍香', hours: '市區 2 間門市',
     must: '巴塞隆納在地獨立沙龍香：Sicilian Fig（西西里無花果）、Bergamot（佛手柑）、Sandalo（檀香）、Musk Classic 與人氣編號香',
-    desc: '多位台灣香民跟脆友推爆的巴塞隆納獨立香水品牌（Eibel & Co 創立）！天然原料質感超頂、價格又親民，Gràcia 店就在 La Punta Callao 附近可以順路逛。',
+    desc: '多位台灣香民跟脆友推推!!!的巴塞隆納獨立香水品牌（Eibel & Co 創立）！天然原料質感超頂、價格又親民，Gràcia 店就在 La Punta Callao 附近可以順路逛。',
     branches: [
       { label: 'Gràcia 店 (Astúries 52)', q: "LABPERFUM, Carrer d'Astúries, 52, Barcelona" },
       { label: 'Santaló 店 (Santaló 45)', q: 'LABPERFUM, Carrer de Santaló, 45, Barcelona' }
@@ -151,7 +151,7 @@ const FOOD_GUIDE_ALL = [
     ] },
   { id: 'cru-marseille-gift', city: 'cruise', cat: 'gift', area: '12/13 馬賽', name: '正宗 72% 馬賽皂＆馬賽船形餅（Navettes）', rate: '伴手禮', price: '€4–€15', hours: '舊港與老城專賣店',
     must: '印有「72%」壓印的純植物油馬賽皂（橄欖油款保濕不刺激）、橙花香馬賽船形餅、普羅旺斯黑橄欖醬（Tapenade）',
-    desc: '台灣人去南法必買爆！認明四面壓印「72%」才是真古法馬賽皂，送長輩跟自己洗臉洗澡都超讚。',
+    desc: '台灣人去南法必買！認明四面壓印「72%」才是真古法馬賽皂，送長輩跟自己洗臉洗澡都超讚。',
     branches: [{ label: '舊港百年馬賽皂店', q: 'Savonnerie Marseillaise de la Licorne Marseille' }] },
 
   { id: 'cru-genoa-cavour', city: 'cruise', cat: 'meal', area: '12/14 熱那亞', name: 'Trattoria Cavour 21', rate: 'PTT/部落客推', price: '€15–€25', hours: '人氣排隊・早到免等',
@@ -334,7 +334,7 @@ const FOOD_GUIDE_ALL = [
     must: '馬德里限定紫色花朵硬糖「紫羅蘭糖（Caramelos de Violeta）」（復古鐵盒超美！）、Vicens 聖誕杜隆糖禮盒',
     desc: '1915 年開業的夢幻小店，全西班牙只有馬德里最具代表的優雅伴手禮，送長輩和女生都超喜歡。',
     branches: [{ label: 'La Violeta 百年糖果店 (Plaza de Canalejas 6)', q: 'La Violeta Madrid' }] },
-  { id: 'mad-gift-farmacia', city: 'madrid', cat: 'gift', area: '馬德里各大藥妝店（Farmacia）', name: '台灣人必買西班牙藥妝好物（＆LOEWE 原產地退稅）', rate: 'Dcard 回購王', price: '€6–€30', hours: '綠色十字 Farmacia 隨處可見',
+  { id: 'mad-gift-farmacia', city: 'madrid', cat: 'gift', area: '馬德里各大藥妝店（Farmacia）', name: '台灣人必買西班牙藥妝好物（＆LOEWE 原產地退稅）', rate: '值得一再回購', price: '€6–€30', hours: '綠色十字 Farmacia 隨處可見',
     must: 'Xhekpon 膠原蛋白頸紋霜（空姐推爆的平價好物）、MartiDerm 急救安瓶、ISDIN 水感防曬液；想買精品則西班牙原廠 LOEWE 香水／包款退稅最划算！',
     desc: '台灣美妝版跟 Dcard 回國前必逛清單！馬德里太陽門跟格蘭大道沿路藥妝店超多，離開西班牙前最後補貨最順手。',
     branches: [{ label: '太陽門＆格蘭大道藥妝區', q: 'Farmacia Gran Vía Madrid' }] }
