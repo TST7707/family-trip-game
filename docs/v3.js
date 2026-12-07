@@ -370,13 +370,16 @@ function renderFoodGuide(cityParam) {
   const countOf = (cat) => cityItems.filter((x) => x.cat === cat).length;
   const cats = [
     ['all', '全部 (' + cityItems.length + ')'],
+    ['gift', '🛍️ 伴手禮 (' + countOf('gift') + ')'],
     ['meal', '🍽️ 正餐＆Tapas (' + countOf('meal') + ')'],
-    ['sweet', '🍦 點心＆小吃 (' + countOf('sweet') + ')'],
-    ['gift', '🛍️ 伴手禮 (' + countOf('gift') + ')']
+    ['sweet', '🍦 點心＆小吃 (' + countOf('sweet') + ')']
   ].filter(([k]) => k === 'all' || countOf(k) > 0);
 
   const uniqueAreas = Array.from(new Set(cityItems.map((x) => x.area)));
-  const list = cityItems.filter((x) => (fgCat === 'all' || x.cat === fgCat) && (fgArea === 'all' || x.area === fgArea));
+  const catOrder = { gift: 0, meal: 1, sweet: 2 };
+  const list = cityItems
+    .filter((x) => (fgCat === 'all' || x.cat === fgCat) && (fgArea === 'all' || x.area === fgArea))
+    .sort((a, b) => (catOrder[a.cat] ?? 9) - (catOrder[b.cat] ?? 9));
 
   const cardsHtml = list.map((x) => {
     const st = saved[x.id] || '';
