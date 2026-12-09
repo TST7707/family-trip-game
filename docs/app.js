@@ -1,6 +1,6 @@
 ﻿'use strict';
 /* 家族任務遊戲 — single-page app. Content comes from content.json (generated from the script). */
-const APP_VERSION = '3.5';
+const APP_VERSION = '3.6';
 const TRIP_START = '2026-12-09';
 const TRIP_END = '2027-01-06';
 
@@ -6757,6 +6757,13 @@ const PLAN = {
   ],
   '2026-12-09': [
     {
+      "when": "10:50 起飛",
+      "text": "✈️ 科隆 CGN → 巴塞隆納 BCN（座位 21F）",
+      "q": "Cologne Bonn Airport",
+      "href": { "label": "🪟 窗外清單與照片排版", "to": "#/flight" },
+      "note": "起飛後每個時段窗外會看到什麼、該直拍還是橫拍，都在清單裡。可離線打勾，下飛機後上傳照片、做雜誌排版。"
+    },
+    {
       "text": "聖家堂前方的聖誕市集",
       "q": "Christmas market Sagrada Familia Barcelona",
       "aside": "加泰隆尼亞的聖誕市集很有特色，可以找找看 Caganer（蹲著的小人偶），這是加泰隆尼亞獨有的傳統聖誕人偶。"
@@ -6841,6 +6848,7 @@ const PLAN = {
       "when": "中午",
       "text": "巴塞隆納港口（郵輪）",
       "q": "Port de Barcelona",
+      "href": { "label": "🛳️ 登船日打勾清單", "to": "#/boarding" },
       "aside": "港口旁有哥倫布紀念柱（Mirador de Colom），可以在這裡拍照。"
     }
   ],
