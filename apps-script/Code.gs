@@ -27,9 +27,10 @@ const SHEETS = {
 function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.code !== FAMILY_CODE) return json_({ ok: false, error: '家庭密碼不對' });
-  if (p.action === 'ping') return json_({ ok: true, version: 5 });
+  if (p.action === 'ping') return json_({ ok: true, version: 6 });
   if (p.action === 'mine') return json_(mine_(p.player || ''));
   if (p.action === 'expenses') return json_(expenses_());
+  if (p.action === 'videoFolder') return json_(videoFolder_(p));
   if (p.action === 'feed') return json_(feed_(p.date || ''));
   if (p.action === 'image') return json_(image_(p.id));
   if (p.action === 'docs') return json_(docs_());
@@ -420,4 +421,16 @@ function saveExpense_(b) {
     return { ok: true };
   }
   return { ok: false, error: 'bad expense op' };
+}
+
+
+/* ---------- 影片資料夾（v6）：建立「上傳日期 / 城市｜卡片名稱 / 影片」，回傳 Drive 資料夾網址，家人直接在 Drive 上傳影片 ---------- */
+function videoFolder_(p) {
+  const root = DriveApp.getFolderById(FOLDER_ID);
+  const day = subfolder_(root, sanitize_(p.date || 'unknown'));
+  const place = subfolder_(day, sanitize_((p.city || '') + '｜' + (p.cardTitle || '')));
+  const folder = subfolder_(place, '影片');
+  let shared = false;
+  try { folder.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.EDIT); shared = true; } catch (err) { /* 管理員不允許連結分享時，家人需要已經是上層資料夾的編輯者 */ }
+  return { ok: true, url: folder.getUrl(), shared: shared };
 }

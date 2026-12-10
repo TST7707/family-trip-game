@@ -1,6 +1,6 @@
 ﻿'use strict';
 /* 家族輕旅行 — single-page app. Content comes from content.json (generated from the script). */
-const APP_VERSION = '3.8';
+const APP_VERSION = '3.9';
 const TRIP_START = '2026-12-09';
 const TRIP_END = '2027-01-06';
 
@@ -2439,8 +2439,25 @@ const PHOTO_SETS = [
 function photoSetsHtml(card) {
   return `<div class="photo-first"><h2 style="margin-top:0">📷 上傳照片</h2>
     <div class="themes">${PHOTO_SETS.map((t) => `<a class="theme-btn" href="#/grid/${card.id}/${t.key}"><b>${t.icon} ${esc(t.title)}</b><span>${esc(t.desc)}</span></a>`).join('')}</div>
-    <p class="sub" style="margin:6px 0 0;font-size:12.5px">每組 9 張，可一鍵拼貼並上傳。雲端自動分到「上傳日期／${esc(card.title)}」。</p></div>`;
+    <button type="button" class="btn ghost block" data-video="${esc(card.id)}" style="margin-top:8px">🎬 上傳影片（打開雲端資料夾）</button>
+    <p class="sub" style="margin:6px 0 0;font-size:12.5px">照片每組 9 張，可一鍵拼貼並上傳。雲端自動分到「上傳日期／${esc(card.title)}」。影片會打開今天的雲端資料夾，直接在裡面上傳。</p></div>`;
 }
+async function openVideoFolder(cardId) {
+  const card = CARD[cardId]; if (!card) return;
+  if (!S.server.url) { toast('請先到「我的」連上家庭雲端'); return; }
+  const city = CITY[card.city] ? CITY[card.city].name : '';
+  const ck = 'vf:' + today() + '|' + cardId;
+  const cached = LS.get(ck, '');
+  if (cached) { location.href = cached; return; }
+  toast('正在準備今天的影片資料夾…', 6000);
+  try {
+    const r = await apiGet({ action: 'videoFolder', date: today(), city, cardTitle: card.title });
+    if (!r.url) throw new Error('no url');
+    LS.set(ck, r.url);
+    location.href = r.url;
+  } catch (e) { toast('打不開雲端資料夾。請確認有網路，並已連上家庭雲端。', 4000); }
+}
+document.addEventListener('click', (ev) => { const b = ev.target.closest && ev.target.closest('[data-video]'); if (b) openVideoFolder(b.dataset.video); });
 function gridTheme(card, key) {
   const ps = PHOTO_SETS.find((t) => t.key === key);
   if (ps) return { key: ps.key, title: ps.title, desc: ps.desc };
