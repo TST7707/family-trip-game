@@ -1,6 +1,6 @@
 ﻿'use strict';
 /* 家族輕旅行 — single-page app. Content comes from content.json (generated from the script). */
-const APP_VERSION = '3.10';
+const APP_VERSION = '3.11';
 const TRIP_START = '2026-12-09';
 const TRIP_END = '2027-01-06';
 
@@ -2460,14 +2460,14 @@ route('/card/:id', async (id) => {
 /* ---------- nine-grid ---------- */
 /* v3.7：每張城市卡、景點卡都有兩組固定九宮格：風景精選、家人合照。雲端資料夾：上傳日期 / 城市｜卡片名稱 / 主題名稱 */
 const PHOTO_SETS = [
-  { key: 'V', title: '風景精選', icon: '🏞️', desc: '挑 9 張你最想分享給家人的風景照。' },
-  { key: 'F', title: '家人合照', icon: '👨‍👩‍👧', desc: '9 張你或家人的合照，可以輪流當攝影師。' },
+  { key: 'P', title: '九宮格照片', icon: '📷', desc: '一次最多挑 9 張，再排每一格，拼貼並上傳。' },
 ];
 function photoSetsHtml(card) {
+  const t = PHOTO_SETS[0];
   return `<div class="photo-first"><h2 style="margin-top:0">📷 上傳照片</h2>
-    <div class="themes">${PHOTO_SETS.map((t) => `<a class="theme-btn" href="#/grid/${card.id}/${t.key}"><b>${t.icon} ${esc(t.title)}</b><span>${esc(t.desc)}</span></a>`).join('')}</div>
+    <a class="btn block" href="#/grid/${card.id}/${t.key}" style="text-align:center">${t.icon} 選照片、排版、上傳（最多 9 張）</a>
     <button type="button" class="btn ghost block" data-video="${esc(card.id)}" style="margin-top:8px">🎬 上傳影片（打開雲端資料夾）</button>
-    <p class="sub" style="margin:6px 0 0;font-size:12.5px">照片每組 9 張，可一鍵拼貼並上傳。雲端自動分到「上傳日期／${esc(card.title)}」。影片會打開今天的雲端資料夾，直接在裡面上傳。</p></div>`;
+    <p class="sub" style="margin:6px 0 0;font-size:12.5px">雲端會自動分到「上傳日期／${esc(placeOf(card).city)}｜${esc(placeOf(card).folder)}」。影片會打開今天的雲端資料夾，直接在裡面上傳。</p></div>`;
 }
 async function openVideoFolder(cardId) {
   const card = CARD[cardId]; if (!card) return;
@@ -2478,7 +2478,7 @@ async function openVideoFolder(cardId) {
   if (cached) { location.href = cached; return; }
   toast('正在準備今天的影片資料夾…', 6000);
   try {
-    const r = await apiGet({ action: 'videoFolder', date: today(), city, cardTitle: card.title });
+    const r = await apiGet({ action: 'videoFolder', date: today(), city, cardTitle: placeOf(card).folder });
     if (!r.url) throw new Error('no url');
     LS.set(ck, r.url);
     location.href = r.url;
@@ -2486,91 +2486,11 @@ async function openVideoFolder(cardId) {
 }
 document.addEventListener('click', (ev) => { const b = ev.target.closest && ev.target.closest('[data-video]'); if (b) openVideoFolder(b.dataset.video); });
 function gridTheme(card, key) {
-  const ps = PHOTO_SETS.find((t) => t.key === key);
-  if (ps) return { key: ps.key, title: ps.title, desc: ps.desc };
+  if (key === 'P' || key === 'V' || key === 'F') return { key, title: PHOTO_SETS[0].title, desc: PHOTO_SETS[0].desc };
   if (key === 'S') return { key: 'S', title: card.title, desc: '在這個景點拍 9 張你覺得最有代表性的東西。' };
   return card.themes.find((t) => t.key === key);
 }
 function slotKey(cardId, key, i) { return [S.player, cardId, key, i].join('|'); }
-route('/grid/:cardId/:key', (cardId, key) => {
-  const card = CARD[cardId];
-  const theme = card && gridTheme(card, key);
-  if (!theme) { location.hash = '#/'; return; }
-  view(`${back('#/card/' + card.id, '回到卡片')}<h1>九宮格：${esc(theme.title)}</h1>
-    <p class="sub">${esc(theme.desc)}</p>
-    <div class="slots" id="slots">${Array.from({ length: 9 }, (_, i) => `<label class="slot" data-i="${i}">+<input type="file" accept="image/*" aria-label="第 ${i + 1} 格"></label>`).join('')}</div>
-    <p class="sub" id="cnt" style="margin-top:8px"></p>
-    <div class="stack" style="margin-top:8px">
-      <button class="btn block" id="make" disabled>一鍵拼貼</button>
-    </div>
-    <div id="out"></div>`);
-  const urls = [];
-  const refresh = async () => {
-    let n = 0;
-    for (let i = 0; i < 9; i++) {
-      const blob = await DB.get(slotKey(cardId, key, i));
-      const el = $(`.slot[data-i="${i}"]`);
-      if (!el) return;
-      if (blob) {
-        n++;
-        const u = URL.createObjectURL(blob); urls.push(u);
-        el.classList.add('filled');
-        el.innerHTML = `<img src="${u}" alt="第 ${i + 1} 張"><input type="file" accept="image/*" aria-label="換掉第 ${i + 1} 張">`;
-      }
-      bindSlot(el, i);
-    }
-    $('#cnt').textContent = '已經拍了 ' + n + ' / 9 張' + (n < 9 ? '。點格子拍照或從相簿選。' : '，可以拼貼了！');
-    $('#make').disabled = n < 9;
-    const collage = await DB.get(slotKey(cardId, key, 'collage'));
-    if (collage) showCollage(collage);
-  };
-  const bindSlot = (el, i) => {
-    const input = $('input', el);
-    input.onchange = async () => {
-      const f = input.files && input.files[0];
-      if (!f) return;
-      await DB.put(slotKey(cardId, key, i), await shrinkPhoto(f));
-      await DB.del(slotKey(cardId, key, 'collage'));
-      $('#out').innerHTML = '';
-      refresh();
-    };
-  };
-  const showCollage = (blob) => {
-    const u = URL.createObjectURL(blob); urls.push(u);
-    $('#out').innerHTML = `<img class="collage" src="${u}" alt="拼好的九宮格">
-      <div class="stack"><button class="btn block" id="up">一鍵上傳到家庭雲端</button>
-      <button class="btn ghost block" id="save">存到手機</button></div>
-      <p class="sub" style="margin-top:8px">${S.server.url ? '會上傳 9 張原圖和這張拼貼。上傳成功就加 20 分。' : '還沒連上家庭雲端，可以先存到手機。'}</p>`;
-    $('#save').onclick = () => saveBlob(blob, theme.title + '-九宮格.jpg');
-    $('#up').onclick = async () => {
-      if (!S.server.url) { toast('請先到「我的」設定家庭雲端'); return; }
-      const city = CITY[card.city];
-      const base = { player: S.player, cardId: card.id, cardTitle: card.title, city: city.name, theme: theme.title, date: today() };
-      const ts = Date.now();
-      for (let i = 0; i < 9; i++) {
-        await DB.qPut({ id: 'p:' + slotKey(cardId, key, i) + ':' + ts, type: 'photo', ts: ts + i, key: slotKey(cardId, key, i), meta: Object.assign({ slot: i + 1, kind: 'original' }, base) });
-      }
-      await DB.qPut({
-        id: 'p:' + slotKey(cardId, key, 'collage') + ':' + ts, type: 'photo', ts: ts + 9, key: slotKey(cardId, key, 'collage'),
-        meta: Object.assign({ slot: 0, kind: 'collage' }, base),
-        award: { key: 'grid|' + card.id + '|' + key, points: 20, label: '九宮格：' + theme.title, cardId: card.id },
-      });
-      toast('已排進上傳清單，上傳成功就加分');
-      flush();
-    };
-  };
-  $('#make').onclick = async () => {
-    $('#make').disabled = true; $('#make').textContent = '拼貼中…';
-    const blobs = [];
-    for (let i = 0; i < 9; i++) blobs.push(await DB.get(slotKey(cardId, key, i)));
-    const out = await makeCollage(blobs, theme.title, card.title);
-    await DB.put(slotKey(cardId, key, 'collage'), out);
-    $('#make').textContent = '重新拼貼'; $('#make').disabled = false;
-    showCollage(out);
-  };
-  refresh();
-  return 'home';
-});
 /* 機場合照、機場打卡、名畫照：排進上傳清單存到家庭雲端（做紀念冊用），上傳後手機只留小縮圖 */
 async function queueKeepPhoto(key, meta) {
   if (!S.server.url || !S.player) return;
