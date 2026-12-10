@@ -1,6 +1,6 @@
 ﻿'use strict';
 /* 家族輕旅行 — single-page app. Content comes from content.json (generated from the script). */
-const APP_VERSION = '3.11';
+const APP_VERSION = '3.12';
 const TRIP_START = '2026-12-09';
 const TRIP_END = '2027-01-06';
 
@@ -2470,7 +2470,7 @@ function photoSetsHtml(card) {
     <p class="sub" style="margin:6px 0 0;font-size:12.5px">雲端會自動分到「上傳日期／${esc(placeOf(card).city)}｜${esc(placeOf(card).folder)}」。影片會打開今天的雲端資料夾，直接在裡面上傳。</p></div>`;
 }
 async function openVideoFolder(cardId) {
-  const card = CARD[cardId]; if (!card) return;
+  const card = CARD[cardId] || (typeof EXTRA_CARDS !== 'undefined' ? EXTRA_CARDS[cardId] : null); if (!card) return;
   if (!S.server.url) { toast('請先到「我的」連上家庭雲端'); return; }
   const city = CITY[card.city] ? CITY[card.city].name : '';
   const ck = 'vf:' + today() + '|' + cardId;
@@ -6821,6 +6821,17 @@ const PLAN = {
       "href": { "label": "🎨 展間導覽＆配樂", "to": "#/picasso" },
       "note": "已確認 12/10 下午 16:00 入場！點「🎨 展間導覽＆配樂」可依 Room 1–16 切換收聽每間展廳的故事導覽與呼應配樂。",
       "aside": "收藏了畢卡索少年時期到青年時期的作品與 58 幅《侍女》變奏曲，透過五座中世紀哥德宮殿完整呈現他從巴塞隆納啟程的一生。"
+    },
+    {
+      "text": "El Born 文化記憶中心（遺址博物館）",
+      "q": "El Born Centre de Cultura i Memòria Barcelona",
+      "href": { "label": "🏛️ 介紹・路線・評價", "to": "#/place/elborn" },
+      "note": "從大教堂前的聖露西亞市集走過來，看 1714 年被打斷的街區遺址。"
+    },
+    {
+      "text": "海洋聖母教堂（Santa Maria del Mar）附近逛逛，沒進去",
+      "q": "Basílica de Santa Maria del Mar Barcelona",
+      "href": { "label": "⛪ 附近逛逛・評價", "to": "#/place/santamaria" }
     }
   ],
   '2026-12-11': [
@@ -7424,7 +7435,7 @@ route('/trip', () => {
     dates.push(iso);
     if (iso >= TRIP_END) break;
   }
-  const stays = STAYS.map((x) => `<details class="stay"><summary><span class="stay-date">${esc(x.label)}</span><span class="stay-name">${esc(x.name)}</span></summary>
+  const stays = STAYS.map((x, si) => `<details class="stay"><summary><span class="stay-date">${esc(x.label)}</span><span class="stay-name">${esc(x.name)}</span></summary>
     <div class="stay-body">
       <div class="stay-row"><span>地址</span><b>${esc(x.addr || x.name)}</b></div>
       ${x.inout ? `<div class="stay-row"><span>時間</span><b>${esc(x.inout)}</b></div>` : ''}
@@ -7433,7 +7444,8 @@ route('/trip', () => {
       ${x.rules && x.rules.length ? `<ul class="stay-rules">${x.rules.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
       <div class="row" style="margin-top:10px"><a class="btn small ghost" href="${esc(mapUrl(x.q))}" target="_blank" rel="noopener">地圖</a>
       ${x.tel ? `<a class="btn small ghost" href="tel:${esc(x.tel.replace(/\s/g, ''))}">打電話</a>` : ''}
-      ${x.link ? `<a class="btn small ghost" href="${esc(x.link)}" target="_blank" rel="noopener">房間介紹</a>` : ''}</div>
+      ${x.link ? `<a class="btn small ghost" href="${esc(x.link)}" target="_blank" rel="noopener">房間介紹</a>` : ''}
+      <a class="btn small ghost" href="#/stay/${si}/in">入住記錄</a><a class="btn small ghost" href="#/stay/${si}/out">退房記錄</a></div>
     </div></details>`).join('');
   const rows = dates.map((date) => {
     const items = PLAN[date] || [];

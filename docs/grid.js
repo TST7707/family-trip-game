@@ -40,6 +40,8 @@ function placeOf(card) {
   return { zh, local, city: city.name, folder: zh === city.name ? '城市' : zh };
 }
 
+/* 不在內容檔裡的額外「地點」（遺址博物館、住宿等），由 places.js 登記，照片上傳共用同一套九宮格 */
+const EXTRA_CARDS = {};
 const GRID_LAYOUTS = [
   { id: 'classic', name: '紙本經典', sub: '米白底，3×3 整齊排列' },
   { id: 'hero', name: '大圖雜誌', sub: '第 1 格放大，其餘 8 格圍繞' },
@@ -113,7 +115,7 @@ function gridDraw(cv, layout, imgs, place, who, date) {
 }
 
 route('/grid/:cardId/:key', (cardId, key) => {
-  const card = CARD[cardId];
+  const card = CARD[cardId] || EXTRA_CARDS[cardId];
   const theme = card && gridTheme(card, key);
   if (!theme) { location.hash = '#/'; return; }
   const place = placeOf(card);
@@ -125,7 +127,7 @@ route('/grid/:cardId/:key', (cardId, key) => {
   const bmps = new WeakMap();
   let sel = -1, busy = false;
   const isP = key === 'P';
-  view(`${back('#/card/' + card.id, '回到卡片')}<h1>${isP ? '上傳照片' : '九宮格：' + esc(theme.title)}</h1>
+  view(`${back(card.back || ('#/card/' + card.id), '回去')}<h1>${isP ? '上傳照片' : '九宮格：' + esc(theme.title)}</h1>
     <p class="sub"><b>${esc(place.zh)}</b>${place.local ? '　' + esc(place.local) : ''}。${isP ? '一次最多挑 9 張，再排每一格要放哪一張。' : esc(theme.desc)}</p>
     <label class="btn block gp-pick">選照片（一次最多 9 張）<input type="file" id="gp-files" accept="image/*" multiple></label>
     <div class="slots" id="slots"></div>

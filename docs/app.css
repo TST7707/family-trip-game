@@ -877,3 +877,12 @@ p,.sub,.tcard-note,.hub-s,.bcn-desc,.dex-mini-txt span{text-wrap:pretty;overflow
 .slot.sel{outline:3px solid var(--primary);outline-offset:-3px}
 .slot .gp-num{position:absolute;left:4px;top:4px;min-width:24px;height:24px;display:grid;place-items:center;background:var(--primary);color:var(--on-primary);font:700 13px/1 system-ui,sans-serif;font-style:normal}
 .slot .gp-rm{position:absolute;right:4px;top:4px;width:28px;height:28px;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:14px;cursor:pointer}
+
+/* v3.12 地點頁、星星評分 */
+.place-route{margin:6px 0;padding-left:22px;line-height:1.7}
+.place-tips{margin:6px 0;padding-left:20px;line-height:1.7}
+.review-card{display:grid;gap:10px}
+.review-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.star-row{display:inline-flex;gap:2px}
+.star{border:0;background:transparent;font-size:32px;line-height:1;padding:2px 4px;color:var(--line-strong);cursor:pointer;min-width:40px;min-height:40px}
+.star.on{color:#E39B2D}
