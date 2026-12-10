@@ -1,6 +1,6 @@
 ﻿'use strict';
 /* 家族輕旅行 — single-page app. Content comes from content.json (generated from the script). */
-const APP_VERSION = '3.9';
+const APP_VERSION = '3.10';
 const TRIP_START = '2026-12-09';
 const TRIP_END = '2027-01-06';
 
@@ -310,6 +310,31 @@ function b64urlDecode(s) {
 }
 function b64urlEncode(s) {
   return btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+/* 桌面圖示（主畫面 App）和 Safari 的資料是分開的，所以在 App 裡可以直接貼上邀請連結來連上家庭雲端 */
+function joinFromText(text) {
+  const i = String(text || '').indexOf('join=');
+  if (i < 0) return false;
+  try {
+    const j = JSON.parse(b64urlDecode(String(text).slice(i + 5).trim().split(/[\s&]/)[0]));
+    if (!j.u) return false;
+    LS.set('server', { url: j.u, code: j.c || '' });
+    if (Array.isArray(j.f)) LS.set('family', j.f);
+    return true;
+  } catch (e) { return false; }
+}
+function joinBoxHtml() {
+  return `<div class="card"><label class="field"><span>已經有家人傳邀請連結給你？貼在這裡</span><input class="text" id="jl" placeholder="貼上邀請連結" autocapitalize="off" autocorrect="off"></label>
+    <button type="button" class="btn small" id="jgo">連上家庭雲端</button></div>`;
+}
+function bindJoinBox() {
+  const go = $('#jgo'); if (!go) return;
+  go.onclick = async () => {
+    if (!joinFromText($('#jl').value)) { toast('連結看不懂，請整串重新複製'); return; }
+    try { const d = await apiGet({ action: 'feed', date: today() }); await syncMeta(d); toast('連線成功！'); } catch (e) { toast('已存好設定，但現在連不上，請檢查網路'); }
+    if (S.player) { await pullMine(); flush(); }
+    render();
+  };
 }
 function handleJoin() {
   const h = location.hash;
@@ -1665,6 +1690,7 @@ const MUSEUM_MASTERPIECES = {
 /* ---------- onboarding ---------- */
 route('/onboard', () => {
   view(`${posterBlock('barcelona', TRIP_META, 'FAMILY · TRIP')}<div class="kicker">S / 00 · WELCOME</div><h1>西班牙＋豪華遊輪之旅要開始了！</h1>
+    ${joinBoxHtml()}
     <p class="sub">輸入你的名字（中英文、暱稱皆可）</p>
     <label class="field"><span>你的名字</span><input class="text" id="nm" autocomplete="name" value="${esc(S.player)}"></label>
     <p class="section-label">題目難度</p>
@@ -1672,6 +1698,7 @@ route('/onboard', () => {
     <p class="sub" style="margin-top:8px">初階版只答比較簡單的題目；我要挑戰全部都答，挑戰題分數加倍。之後在「我的」可以改。</p>
     <button class="btn block" id="go" style="margin-top:16px">我們出發囉！</button>`);
   let mode = S.mode;
+  bindJoinBox();
   const paint = () => $$('#md button').forEach((b) => b.classList.toggle('on', b.dataset.m === mode));
   paint();
   $$('#md button').forEach((b) => b.onclick = () => { mode = b.dataset.m; paint(); });
@@ -3513,6 +3540,7 @@ route('/me', () => {
     <div class="card"><label class="field"><span>一行一個名字（遊戲間和給分會用到）</span><textarea class="text" id="fam">${esc(S.family.join('\n'))}</textarea></label>
       <button class="btn small" id="savef">儲存名單</button></div>
     <h2>家庭雲端（一個人設定就好）</h2>
+    ${joinBoxHtml()}
     <div class="card"><label class="field"><span>Apps Script 網址</span><input class="text" id="su" value="${esc(sv.url)}" placeholder="https://script.google.com/macros/s/…/exec"></label>
       <label class="field"><span>家庭密碼</span><input class="text" id="sc" value="${esc(sv.code)}"></label>
       <div class="row"><button class="btn small" id="saves">儲存並測試</button><button class="btn small ghost" id="inv">產生邀請連結</button></div>
@@ -3521,6 +3549,7 @@ route('/me', () => {
     <div style="margin-top:10px"><a class="btn ghost block" href="#/admin">主辦人後台</a></div>
     <p class="sub center">版本 ${APP_VERSION}</p>`);
   let mode = S.mode;
+  bindJoinBox();
   const paint = () => $$('#md button').forEach((b) => b.classList.toggle('on', b.dataset.m === mode));
   paint();
   $$('#md button').forEach((b) => b.onclick = () => { mode = b.dataset.m; paint(); });
