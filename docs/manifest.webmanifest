@@ -1,7 +1,7 @@
 {
-  "name": "家族任務遊戲",
-  "short_name": "家族任務",
-  "description": "西班牙＋地中海家族旅行任務遊戲",
+  "name": "家族輕旅行",
+  "short_name": "家族輕旅行",
+  "description": "西班牙＋地中海家族旅行小挑戰遊戲",
   "start_url": "./#/",
   "scope": "./",
   "display": "standalone",

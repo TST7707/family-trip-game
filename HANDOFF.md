@@ -15,7 +15,7 @@
   - `app.css`、`index.html`、`sw.js`（network-first service worker，快取名稱 `ftg-vX`，不快取跨網域請求）
   - **每次改動都要把 index.html 與 sw.js 的版本號一起 +1**，目前是 **3.5**（新增 12/08 出發日，各飛行日自動掛載對應機場介紹卡片）
   - 本機資料：localStorage（前綴 `ftg:`）＋ IndexedDB（photos / queue / pokedex）
-- `apps-script/Code.gs`（v5）：Google Apps Script 後端，寫 Google 試算表與 Drive 資料夾。**使用者必須自己貼上並重新部署**，agent 無法部署。
+- `apps-script/Code.gs`（v6，帳本新增 cat 分類欄；改過 Code.gs 後使用者要重新貼上並部署）：Google Apps Script 後端，寫 Google 試算表與 Drive 資料夾。**使用者必須自己貼上並重新部署**，agent 無法部署。
 - `腳本/`：各城市的內容 markdown（00-總覽.md 是總表）。
 
 ## 命名規則

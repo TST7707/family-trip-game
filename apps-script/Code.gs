@@ -14,7 +14,7 @@ const DOCS_FOLDER = '住宿確認';   // 訂房確認單放這個子資料夾（
 
 /* 帳本不放在 SHEETS 裡：後台「清空」不會刪掉帳 */
 const LEDGER = '帳本';
-const LEDGER_HEADERS = ['id', 'date', 'item', 'amount', 'cur', 'payer', 'split', 'by', 'ts'];
+const LEDGER_HEADERS = ['id', 'date', 'item', 'amount', 'cur', 'payer', 'split', 'by', 'ts', 'cat'];   // v6：新增 cat（花費分類，做圓餅圖用）
 
 const SHEETS = {
   '分數': ['id', 'player', 'points', 'label', 'cardId', 'date', 'ts'],
@@ -399,19 +399,20 @@ function expenses_() {
     id: String(r[0]),
     date: r[1] instanceof Date ? Utilities.formatDate(r[1], 'Asia/Taipei', 'yyyy-MM-dd') : String(r[1]),
     item: String(r[2]), amount: Number(r[3]), cur: String(r[4]), payer: String(r[5]),
-    split: String(r[6]).split(',').filter(String), by: String(r[7]), ts: String(r[8]),
+    split: String(r[6]).split(',').filter(String), by: String(r[7]), ts: String(r[8]), cat: String(r[9] || ''),
   }));
   return { ok: true, items: items };
 }
 function saveExpense_(b) {
   const sh = sheet_(LEDGER, LEDGER_HEADERS);
+  if (!sh.getRange(1, 10).getValue()) sh.getRange(1, 10).setValue('cat');   // 舊的帳本補上分類欄標題
   if (b.op === 'add' && b.e) {
     const e = b.e;
     if (!e.id || existingIds_(sh).has(String(e.id))) return { ok: true, duplicate: true };
     const amount = Number(e.amount);
     if (!(amount > 0)) return { ok: false, error: '金額不對' };
     sh.appendRow([String(e.id), "'" + String(e.date || ''), String(e.item || '').slice(0, 60), amount, String(e.cur || 'EUR'),
-      String(e.payer || ''), (e.split || []).join(','), String(e.by || ''), String(e.ts || Date.now())]);
+      String(e.payer || ''), (e.split || []).join(','), String(e.by || ''), String(e.ts || Date.now()), String(e.cat || '')]);
     return { ok: true };
   }
   if (b.op === 'del' && b.id) {

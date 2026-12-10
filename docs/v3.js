@@ -2,7 +2,7 @@
 /* ==========================================================================
    v3.0 方案 B 大改版模組：
    1. 5 Tab 架構（行程 / 探索 / 遊戲 / 實用 / 排行）+ 頂部全站搜尋 & 暖紙/深色切換
-   2. 單日旅程儀表板（Day Hub）：橫向日期列 + 30天精簡總表 + 自動聚合海報黑膠/交通/住宿/任務
+   2. 單日旅程儀表板（Day Hub）：橫向日期列 + 30天精簡總表 + 自動聚合海報黑膠/交通/住宿/小挑戰
    3. 畢卡索立體派展間導覽＆呼應配樂館（7 展間故事 + 15 首人生歷程配樂，非黑膠設計）
    4. 旅遊書素材筆記（每景點 1-5 顆星 + 選擇題 + 自由輸入 + 一鍵匯出 Markdown）
    5. 合併城市旗幟與蒐集圖鑑，新增「按日期追蹤」每日蒐集清單
@@ -244,7 +244,7 @@ function renderPicassoGallery(roomId) {
         <p>五座中世紀哥德宮殿、16 間展廳。每展區皆可自由切換「🎙️ 聽故事」或「🎻 聽配樂」，完整收錄全部 7 支導覽與 ${totalMusic} 首呼應人生歷程曲目。</p>
         <div class="row" style="margin-top:12px">
           <a class="btn small" href="${esc(mapUrl('Museu Picasso Barcelona'))}" target="_blank" rel="noopener">📍 博物館地圖</a>
-          ${pCard ? `<a class="btn small ghost" style="color:#fff;border-color:rgba(255,255,255,.55)" href="#/card/barcelona-s11">🎯 畢卡索景點任務卡</a>` : ''}
+          ${pCard ? `<a class="btn small ghost" style="color:#fff;border-color:rgba(255,255,255,.55)" href="#/card/barcelona-s11">🎯 畢卡索景點景點卡</a>` : ''}
         </div>
       </div>
     </div>
@@ -328,7 +328,7 @@ function renderAlhambraGallery() {
         <p>依現場參觀動線排列全部 11 站語音導覽；其中第 10 站《幾何對寫實木雕》專為從貴婦塔散步前往第 11 站赫內拉利費宮的過渡路段設計。</p>
         <div class="row" style="margin-top:12px">
           <a class="btn small" href="${esc(mapUrl('Alhambra Granada'))}" target="_blank" rel="noopener">📍 紅堡地圖</a>
-          ${aCard ? `<a class="btn small ghost" style="color:#fff;border-color:rgba(255,255,255,.55)" href="#/card/guadix-s3">🎯 阿爾罕布拉景點任務卡</a>` : ''}
+          ${aCard ? `<a class="btn small ghost" style="color:#fff;border-color:rgba(255,255,255,.55)" href="#/card/guadix-s3">🎯 阿爾罕布拉景點景點卡</a>` : ''}
         </div>
       </div>
     </div>
@@ -457,7 +457,7 @@ function tbookHighlightOptions(card) {
   } else if (card.id === 'barcelona-s11') {
     opts.push('Room 2–4《科學與慈悲》', 'Room 5–8 藍色與玫瑰時期', 'Room 12–16《侍女》58 幅變奏', '蒙卡達街哥德宮殿中庭', '展間導覽與配樂體驗');
   } else {
-    opts.push('建築外觀與空間細節', '最經典的打卡視角', '現場歷史故事與導覽', '周邊街景與市集氛圍', '跟家人一起完成任務的瞬間');
+    opts.push('建築外觀與空間細節', '最經典的打卡視角', '現場歷史故事與導覽', '周邊街景與市集氛圍', '跟家人一起完成小挑戰的瞬間');
   }
   return opts;
 }
@@ -767,7 +767,7 @@ function renderDayHub(selectedIso) {
         ? it.maps.map((m) => `<a class="btn small ghost" href="${esc(mapUrl(m.q))}" target="_blank" rel="noopener">📍 ${esc(m.label || '地圖')}</a>`).join('')
         : (it.q ? `<a class="btn small ghost" href="${esc(mapUrl(it.q))}" target="_blank" rel="noopener">📍 地圖</a>` : '');
       const customHref = it.href ? `<a class="btn small" href="${esc(it.href.to)}">${esc(it.href.label)}</a>` : '';
-      const cardBtn = sid ? `<a class="btn small ghost" href="#/card/${sid}">🎯 任務卡</a>` : '';
+      const cardBtn = sid ? `<a class="btn small ghost" href="#/card/${sid}">🎯 景點卡</a>` : '';
       const asideHtml = it.aside ? `<details class="tcard-more"><summary>延伸賞析與背景故事</summary><p>${esc(it.aside).replace(/\n/g, '<br>')}</p></details>` : '';
 
       const metaParts = [it.when ? `<span class="tcard-time">${esc(it.when)}</span>` : '', whoChip, optChip].filter(Boolean).join('');
@@ -789,7 +789,7 @@ function renderDayHub(selectedIso) {
     const unlockedCard = dayCityCard && isUnlocked(dayCityCard);
 
     const extHtml = `<div class="card" style="margin-top:14px">
-      <div class="kicker" style="margin-top:0">TODAY'S QUEST & CULTURE · 今日任務與閱讀</div>
+      <div class="kicker" style="margin-top:0">TODAY'S CULTURE · 今日景點與閱讀</div>
       <div class="stack" style="margin-top:8px">
         ${dayCityCard ? (unlockedCard
           ? `<a class="btn block" href="#/card/${dayCityCard.id}">🎴 打開今日城市卡：${esc(dayCityCard.title)}</a>`
@@ -1001,7 +1001,7 @@ route('/utility', () => {
 replaceRoute('/tools', () => {
   const curSteps = S.familySteps;
   const pct = Math.min(100, Math.round((curSteps / 300000) * 100));
-  view(`<div class="kicker">GAMES · 家族任務與小遊戲</div><h1>遊戲間</h1>
+  view(`<div class="kicker">GAMES · 家族小遊戲</div><h1>遊戲間</h1>
     <p class="sub">蒐集圖鑑、旗幟打卡、刮刮樂和現場小遊戲都在這裡！分數都會記在你的名下。</p>
     <div class="milestone-card" style="margin-bottom:14px">
       <div style="display:flex;justify-content:space-between;align-items:center">
@@ -1010,7 +1010,7 @@ replaceRoute('/tools', () => {
       <div class="progress-outer"><div class="progress-inner" style="width:${pct}%"></div></div>
       <div class="progress-labels"><span>0</span><span>10萬 (吉拿棒)</span><span>20萬 (火腿盤)</span><span>30萬 步 🏆</span></div>
       <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center">
-        <span class="sub">大家累計：<b>${curSteps.toLocaleString()}</b> 步</span>
+        <span class="sub">大家累計：<b>${curSteps.toLocaleString()}</b> 步${(() => { const l = LS.get('steps_log', []).slice(-1)[0]; return l ? '<br>最近：' + esc(l.who) + ' ' + l.n.toLocaleString() + ' 步（' + esc(l.src) + '）' : ''; })()}</span>
         <button class="btn small ghost" id="btn-quick-steps" type="button">+ 登記今日步數</button>
       </div>
     </div>
@@ -1020,19 +1020,10 @@ replaceRoute('/tools', () => {
       <a class="item" href="#/tool/wheel"><div class="t"><b>🎡 命運之輪</b><span>轉一次，轉到什麼就做什麼</span></div>${CHEV}</a>
       <a class="item" href="#/tool/price"><div class="t"><b>🏷️ 物價猜猜猜</b><span>手機輪流傳，每人偷偷輸入猜價</span></div>${CHEV}</a>
       <a class="item" href="#/tool/steps"><div class="t"><b>👟 步數猜猜猜</b><span>進景點前猜，出來對答案</span></div>${CHEV}</a>
-      <a class="item" href="#/tool/secret"><div class="t"><b>🤫 神秘任務</b><span>填一個喜歡的數字，領取小任務</span></div>${CHEV}</a>
+      <a class="item" href="#/tool/secret"><div class="t"><b>🤫 神秘小挑戰</b><span>填一個喜歡的數字，領取小小挑戰</span></div>${CHEV}</a>
       <a class="item" href="#/tool/give"><div class="t"><b>⭐ 給分工具</b><span>連連看、小小觀察家、當一次雕像的勝利者加分</span></div>${CHEV}</a>
     </div>`);
-  $('#btn-quick-steps').onclick = () => {
-    const s = prompt('想登記幾步加入大家的累計？');
-    if (!s) return;
-    const n = parseInt(s.replace(/,/g, ''), 10);
-    if (isNaN(n) || n <= 0) return toast('請輸入正確的數字');
-    S.familySteps += n;
-    award({ key: 'steps|' + uid(), points: 15, label: '步行貢獻：' + n + ' 步' });
-    toast('已登記 ' + n + ' 步進大家的大挑戰！');
-    render();
-  };
+  $('#btn-quick-steps').onclick = () => openStepsDialog();
   return 'tools';
 });
 

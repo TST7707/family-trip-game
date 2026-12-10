@@ -1,6 +1,6 @@
 ﻿'use strict';
-/* 家族任務遊戲 — single-page app. Content comes from content.json (generated from the script). */
-const APP_VERSION = '3.7';
+/* 家族輕旅行 — single-page app. Content comes from content.json (generated from the script). */
+const APP_VERSION = '3.8';
 const TRIP_START = '2026-12-09';
 const TRIP_END = '2027-01-06';
 
@@ -1664,7 +1664,7 @@ const MUSEUM_MASTERPIECES = {
 
 /* ---------- onboarding ---------- */
 route('/onboard', () => {
-  view(`${posterBlock('barcelona', TRIP_META, 'FAMILY · QUEST')}<div class="kicker">S / 00 · WELCOME</div><h1>西班牙＋豪華遊輪之旅要開始了！</h1>
+  view(`${posterBlock('barcelona', TRIP_META, 'FAMILY · TRIP')}<div class="kicker">S / 00 · WELCOME</div><h1>西班牙＋豪華遊輪之旅要開始了！</h1>
     <p class="sub">輸入你的名字（中英文、暱稱皆可）</p>
     <label class="field"><span>你的名字</span><input class="text" id="nm" autocomplete="name" value="${esc(S.player)}"></label>
     <p class="section-label">題目難度</p>
@@ -1716,7 +1716,7 @@ route('/', () => {
   const curSteps = S.familySteps;
   const pct = Math.min(100, Math.round((curSteps / 300000) * 100));
 
-  view(`${posterBlock('barcelona', TRIP_META, 'FAMILY · QUEST')}<div class="kicker">S / 00 · ${esc(S.player)}，你好</div><h1>家族任務遊戲</h1><p class="sub">旅遊也能解任務!</p>${hero}
+  view(`${posterBlock('barcelona', TRIP_META, 'FAMILY · TRIP')}<div class="kicker">S / 00 · ${esc(S.player)}，你好</div><h1>家族輕旅行</h1><p class="sub">慢慢玩，輕鬆拍，全家一起旅行</p>${hero}
     ${readsHtml()}
     <!-- 啟程飛行與四大國際機場手帳 -->
     <a class="card" href="#/airports" style="display:flex;align-items:center;gap:14px;text-decoration:none;border-left:4px solid var(--primary);margin-bottom:14px">
@@ -1740,7 +1740,7 @@ route('/', () => {
       <div class="progress-outer"><div class="progress-inner" style="width:${pct}%"></div></div>
       <div class="progress-labels"><span>0</span><span>10萬 (吉拿棒)</span><span>20萬 (火腿盤)</span><span>30萬 步 🏆</span></div>
       <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center">
-        <span class="sub">大家累計步數：<b>${curSteps.toLocaleString()}</b> 步</span>
+        <span class="sub">大家累計步數：<b>${curSteps.toLocaleString()}</b> 步${(() => { const l = LS.get('steps_log', []).slice(-1)[0]; return l ? '<br>最近：' + esc(l.who) + ' ' + l.n.toLocaleString() + ' 步（' + esc(l.src) + '）' : ''; })()}</span>
         <button class="btn small ghost" id="btn-quick-steps" type="button">+ 登記今日步數</button>
       </div>
     </div>
@@ -1753,20 +1753,38 @@ route('/', () => {
     <div style="margin-top:10px"><a class="btn ghost block" href="#/help">玩法說明</a></div>
     <div class="colophon"><span>ARCHITECTURE<br>CITY<br>MEMORY</span><span>V ${APP_VERSION}</span></div>`);
 
-  $('#btn-quick-steps').onclick = () => {
-    const s = prompt('想登記幾步加入大家的累計？');
-    if (!s) return;
-    const n = parseInt(s.replace(/,/g, ''), 10);
-    if (isNaN(n) || n <= 0) return toast('請輸入正確的數字');
-    S.familySteps += n;
-    award({ key: 'steps|' + uid(), points: 15, label: '步行貢獻：' + n + ' 步' });
-    toast('已登記 ' + n + ' 步進大家的大挑戰！');
-    render();
-  };
+  $('#btn-quick-steps').onclick = () => openStepsDialog();
   return 'home';
 });
 
 /* ---------- today ---------- */
+const STEP_SOURCES = ['iPhone 健康 App', '三星 Health', '手錶／手環', 'Google Fit', '其他'];
+function openStepsDialog() {
+  if (document.getElementById('steps-modal')) return;
+  const names = Array.from(new Set([S.player].concat(S.family || [], MONEY_PEOPLE).filter(Boolean)));
+  const lastSrc = LS.get('steps:src', STEP_SOURCES[0]);
+  const ov = document.createElement('div');
+  ov.id = 'steps-modal'; ov.className = 'streak-modal-overlay';
+  ov.innerHTML = `<div class="streak-modal-box"><div class="streak-modal-header"><b>登記步數</b><button type="button" class="streak-modal-close" id="st-x" aria-label="關閉">✕</button></div>
+    <label class="field"><span>步數提供者（誰走的）</span><select class="text" id="st-who">${names.map((n) => `<option${n === S.player ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+    <label class="field"><span>步數</span><input class="text" id="st-n" type="number" inputmode="numeric" min="1" placeholder="例如 12000"></label>
+    <label class="field"><span>步數來源</span><select class="text" id="st-src">${STEP_SOURCES.map((x) => `<option${x === lastSrc ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></label>
+    <button type="button" class="btn block" id="st-ok" style="margin-top:12px">登記</button></div>`;
+  document.body.appendChild(ov);
+  const close = () => ov.remove();
+  $('#st-x', ov).onclick = close;
+  $('#st-ok', ov).onclick = () => {
+    const n = parseInt(String($('#st-n', ov).value).replace(/,/g, ''), 10);
+    if (isNaN(n) || n <= 0) return toast('請輸入正確的數字');
+    const who = $('#st-who', ov).value, src = $('#st-src', ov).value;
+    S.familySteps += n;
+    LS.set('steps:src', src);
+    const log = LS.get('steps_log', []); log.push({ date: today(), who, n, src, by: S.player, ts: Date.now() }); LS.set('steps_log', log);
+    award({ key: 'steps|' + uid(), points: 15, label: '步行貢獻：' + who + '・' + n + ' 步（' + src + '）' });
+    toast('已登記 ' + who + ' ' + n + ' 步');
+    close(); render();
+  };
+}
 route('/today', () => {
   const tc = todayCard();
   if (tc) { location.replace('#/card/' + tc.id); return 'today'; }
@@ -2061,7 +2079,7 @@ function bindQuiz(card) {
 
     $('.res', box).innerHTML = `${praiseHtml}<div class="exp">
       <div class="verdict ${ok ? 'ok' : 'no'}">${ok ? '🎉 答對了！' : '正確答案是【 ' + q.answer + ' 】'}</div>
-      ${q.proof ? '<div><b>現場任務：</b>' + esc(q.proof) + '</div>' : ''}${esc(q.explain)}
+      ${q.proof ? '<div><b>現場小挑戰：</b>' + esc(q.proof) + '</div>' : ''}${esc(q.explain)}
     </div>`;
 
     // Show footer button
@@ -2181,7 +2199,7 @@ function taskControl(box, o) {
     await DB.put(pk, await shrinkPhoto(f));
     await DB.qPut({
       id: 'p:' + pk, type: 'photo', ts: Date.now(), key: pk,
-      meta: { player: S.player, cardId: o.cardId || '', cardTitle: o.cardTitle || '', city: o.city || '', theme: o.theme || '任務', date: today(), kind: 'task', slot: 0 },
+      meta: { player: S.player, cardId: o.cardId || '', cardTitle: o.cardTitle || '', city: o.city || '', theme: o.theme || '小挑戰', date: today(), kind: 'task', slot: 0 },
       award: { key: o.key, points: pts, label: label(), cardId: o.cardId || '' },
     });
     toast('已排進上傳清單，上傳成功就加分');
@@ -2191,7 +2209,7 @@ function taskControl(box, o) {
 }
 
 /* ---------- card page ---------- */
-const TOOL_FOR = [['命運之輪', 'wheel'], ['物價', 'price'], ['步數', 'steps'], ['神秘任務', 'secret']];
+const TOOL_FOR = [['命運之輪', 'wheel'], ['物價', 'price'], ['步數', 'steps'], ['神秘小挑戰', 'secret']];
 function factId(card, i) { return card.id + '#' + i; }
 function likeCount(id) {
   const others = (META.likes[id] || []).filter((n) => n !== S.player).length;
@@ -2204,7 +2222,7 @@ route('/card/:id', async (id) => {
   const city = CITY[card.city];
   const d = cardDate(card);
   let html = `${back('#/city/' + city.id, city.name)}<div class="row"><span class="chip">${esc(card.port || city.name)}</span>${d ? `<span class="chip">${fmtDate(d)}</span>` : ''}</div>
-    <h1>${esc(card.title)}</h1>${SPOT_POSTER[card.id] ? posterImg(SPOT_POSTER[card.id]) : ''}`;
+    <h1>${esc(card.title)}</h1>${photoSetsHtml(card)}${SPOT_POSTER[card.id] ? posterImg(SPOT_POSTER[card.id]) : ''}`;
   if (card.type === 'city') {
     html += `<button type="button" class="btn ghost block" data-jump="q-b" style="margin-bottom:12px">不想讀？直接跳到加分題</button>
       <details class="read" open><summary>今天的故事 <span class="sub">點一下收起來</span></summary><div class="inner reading">
@@ -2213,7 +2231,6 @@ route('/card/:id', async (id) => {
       html += `<h2>今日九宮格</h2><p class="sub">每人挑一個主題，家人之間盡量不要撞題。拍滿 9 張就能一鍵拼貼、一鍵上傳。</p>
         <div class="themes">${card.themes.map((t) => `<a class="theme-btn" href="#/grid/${card.id}/${t.key}"><b>${t.key}. ${esc(t.title)}</b><span>${esc(t.desc)}</span></a>`).join('')}</div>`;
     }
-    html += photoSetsHtml(card);
     html += quizHtml(card, 'b', '加分題');
   } else {
     // Spot card
@@ -2288,7 +2305,7 @@ route('/card/:id', async (id) => {
         return `<div class="fact"><div class="ftxt">${f}</div>
           <div class="wow-row"><button type="button" class="wow-btn${on ? ' on' : ''}" data-like="${fid}" aria-pressed="${on}">👍 WoW 記! <span class="n">${likeCount(fid)}</span></button></div></div>`;
       }).join('')}</div>` : ''}</div></details>
-      <p><b>準備好挑戰今天的任務了嗎？</b></p>
+      <p><b>準備好挑戰今天的小挑戰了嗎？</b></p>
       ${quizHtml(card, 'p', '出發前先來暖身')}
       ${card.game && card.hasGame ? (() => {
         const tool = TOOL_FOR.find(([k]) => card.game.name.includes(k));
@@ -2296,10 +2313,9 @@ route('/card/:id', async (id) => {
           ${tool ? `<a class="btn small" href="#/tool/${tool[1]}">打開${esc(tool[0])}工具</a>` : ''}</div>`;
       })() : ''}
       ${card.id === 'cruise-s5' ? pompeiiMissionHtml() : ''}
-      ${card.tasks.length ? `<h2>現場出任務</h2><div class="stack">${card.tasks.map((t, i) => `<div class="card task-box" data-task="${i}"><p>${t}</p>
+      ${card.tasks.length ? `<h2>現場小挑戰</h2><div class="stack">${card.tasks.map((t, i) => `<div class="card task-box" data-task="${i}"><p>${t}</p>
         <input class="text task-note" placeholder="寫下細節（選填，例如名字、地點）">
         <div class="tc"></div></div>`).join('')}</div>` : ''}
-      ${photoSetsHtml(card)}
       <a class="btn ghost block" href="#/grid/${card.id}/S">開一個這個景點的九宮格</a>
       ${quizHtml(card, 'q', '收尾 3 題')}
     </div>`;
@@ -2405,8 +2421,8 @@ route('/card/:id', async (id) => {
     $$('.task-box').forEach((box) => {
       const i = Number(box.dataset.task);
       taskControl(box, {
-        key: 'task|' + card.id + '|' + i, points: 30, label: '任務：' + card.title,
-        text: plain(card.tasks[i]), cardId: card.id, cardTitle: card.title, city: city.name, theme: '現場任務',
+        key: 'task|' + card.id + '|' + i, points: 30, label: '小挑戰：' + card.title,
+        text: plain(card.tasks[i]), cardId: card.id, cardTitle: card.title, city: city.name, theme: '現場小挑戰',
       });
     });
   }
@@ -2421,8 +2437,9 @@ const PHOTO_SETS = [
   { key: 'F', title: '家人合照', icon: '👨‍👩‍👧', desc: '9 張你或家人的合照，可以輪流當攝影師。' },
 ];
 function photoSetsHtml(card) {
-  return `<h2>📷 照片上傳</h2><p class="sub">每組 9 張，拍滿可以一鍵拼貼，並自動上傳到家庭雲端。雲端會照「上傳日期／${esc(card.title)}」分好資料夾，之後做旅遊手冊不用再分類。</p>
-    <div class="themes">${PHOTO_SETS.map((t) => `<a class="theme-btn" href="#/grid/${card.id}/${t.key}"><b>${t.icon} ${esc(t.title)}</b><span>${esc(t.desc)}</span></a>`).join('')}</div>`;
+  return `<div class="photo-first"><h2 style="margin-top:0">📷 上傳照片</h2>
+    <div class="themes">${PHOTO_SETS.map((t) => `<a class="theme-btn" href="#/grid/${card.id}/${t.key}"><b>${t.icon} ${esc(t.title)}</b><span>${esc(t.desc)}</span></a>`).join('')}</div>
+    <p class="sub" style="margin:6px 0 0;font-size:12.5px">每組 9 張，可一鍵拼貼並上傳。雲端自動分到「上傳日期／${esc(card.title)}」。</p></div>`;
 }
 function gridTheme(card, key) {
   const ps = PHOTO_SETS.find((t) => t.key === key);
@@ -3172,7 +3189,7 @@ route('/airports/:id', (id) => { renderAirports(id); return 'tools'; });
 const SECRET_TASKS = [
   '讓一位家人不知不覺說出「好好吃」三次。',
   '偷拍到一位家人打哈欠的瞬間。',
-  '讓一位家人跟一座雕像擺一樣的姿勢合照，不能說是任務。',
+  '讓一位家人跟一座雕像擺一樣的姿勢合照，不能說是小挑戰。',
   '讓大家在同一張照片裡同時比 YA。',
   '用當地話跟 3 個不同的人說謝謝，並寫下他們是誰（例如：餐廳服務生）。',
   '讓一位家人幫你拍一張「你和一扇藍色的門」。',
@@ -3185,7 +3202,7 @@ const SECRET_TASKS = [
   '讓兩位家人在照片裡擁抱。',
   '讓一位家人用「累」以外的形容詞形容今天。',
   '偷偷記下一位家人今天說了幾次「好漂亮」，晚上公布。',
-  '讓一位家人陪你買一樣東西，不能說是任務。',
+  '讓一位家人陪你買一樣東西，不能說是小挑戰。',
   '拍到一位家人和街頭藝人的合照。',
   '讓一張大合照裡每個人身上都有紅色。',
   '讓一位家人請你喝一杯飲料。',
@@ -3195,14 +3212,14 @@ const SECRET_TASKS = [
   '拍到一張鐘樓和家人的合照。',
   '讓一位家人說出今天答錯的一題。',
   '偷拍到一位家人笑到眼睛瞇起來。',
-  '在噴泉邊讓一位家人丟硬幣許願，不能說是任務。',
+  '在噴泉邊讓一位家人丟硬幣許願，不能說是小挑戰。',
   '跟一位家人交換一個小東西（糖果、明信片都可以）。',
   '讓同一位家人出現在今天 3 個不同地點的照片裡。',
   '讓一位家人模仿一幅畫或一張海報的動作，並拍下來。',
   '替一位家人想好一個今天的封號，當晚大家投票決定要不要用。',
 ];
 route('/tools', () => {
-  view(`<h1>遊戲間</h1><p class="sub">景點小遊戲和各種小任務都在這裡。分數會記在玩的人名下。</p>
+  view(`<h1>遊戲間</h1><p class="sub">景點小遊戲和各種小小挑戰都在這裡。分數會記在玩的人名下。</p>
     ${safetyBannerHtml()}
     <div class="list">
       <a class="item" href="#/tapa"><div class="t"><b>🍢 今日美味 Tapa 刮刮樂</b><span>每天刮開一道美味好運小事（最適合大家一起玩）</span></div>${CHEV}</a>
@@ -3215,7 +3232,7 @@ route('/tools', () => {
       <a class="item" href="#/tool/wheel"><div class="t"><b>命運之輪</b><span>轉一次，轉到什麼就做什麼</span></div>${CHEV}</a>
       <a class="item" href="#/tool/price"><div class="t"><b>物價猜猜猜</b><span>手機輪流傳，每人偷偷輸入猜價</span></div>${CHEV}</a>
       <a class="item" href="#/tool/steps"><div class="t"><b>步數猜猜猜</b><span>進景點前猜，出來對答案</span></div>${CHEV}</a>
-      <a class="item" href="#/tool/secret"><div class="t"><b>神秘任務</b><span>填一個你今天喜歡的數字，領取小任務</span></div>${CHEV}</a>
+      <a class="item" href="#/tool/secret"><div class="t"><b>神秘小挑戰</b><span>填一個你今天喜歡的數字，領取小小挑戰</span></div>${CHEV}</a>
       <a class="item" href="#/tool/give"><div class="t"><b>給分</b><span>連連看、小小觀察家、當一次雕像等遊戲的勝利者</span></div>${CHEV}</a>
     </div>`);
   return 'tools';
@@ -3236,7 +3253,7 @@ route('/tool/wheel', () => {
     <div id="res" class="center" style="margin:16px 0"></div>
     <details class="read"><summary>修改輪盤上的選項</summary><div class="inner">
       <textarea class="text" id="opts">${esc(def.join('\n'))}</textarea>
-      <p class="sub">一行一個，最多 10 個。有拍照的任務，轉到後要拍照上傳成功才加 20 分。</p>
+      <p class="sub">一行一個，最多 10 個。有拍照的小挑戰，轉到後要拍照上傳成功才加 20 分。</p>
       <button class="btn small" id="saveo">儲存</button></div></details>`);
   let items = def.slice(0, 10), angle = 0;
   const cv = $('#wh'), g = cv.getContext('2d');
@@ -3346,20 +3363,20 @@ function guessTool(kind) {
 route('/tool/price', () => { guessTool('price'); return 'tools'; });
 route('/tool/steps', () => { guessTool('steps'); return 'tools'; });
 route('/tool/secret', () => {
-  view(`${back('#/tools', '遊戲間')}${safetyBannerHtml()}<h1>神秘任務</h1>
-    <p class="sub">填一個你今天喜歡的數字（1 到 ${SECRET_TASKS.length} 之間，或任何數字都可以），就會抽到一個小任務。</p>
+  view(`${back('#/tools', '遊戲間')}${safetyBannerHtml()}<h1>神秘小挑戰</h1>
+    <p class="sub">填一個你今天喜歡的數字（1 到 ${SECRET_TASKS.length} 之間，或任何數字都可以），就會抽到一個小小挑戰。</p>
     <label class="field"><span>你今天喜歡的數字</span><input class="text" id="no" inputmode="numeric"></label>
-    <button class="btn block" id="sec" type="button">領取任務</button>
+    <button class="btn block" id="sec" type="button">領取小挑戰</button>
     <div id="secout" style="margin-top:12px"></div>`);
   $('#sec').onclick = () => {
     const n = parseInt($('#no').value, 10);
     if (isNaN(n)) { toast('請先填一個數字'); return; }
     const idx = ((n - 1) % SECRET_TASKS.length + SECRET_TASKS.length) % SECRET_TASKS.length;
     const text = SECRET_TASKS[idx];
-    $('#secout').innerHTML = `<div class="card"><h3>神秘任務 #${idx + 1}</h3><p>${esc(text)}</p>
+    $('#secout').innerHTML = `<div class="card"><h3>神秘小挑戰 #${idx + 1}</h3><p>${esc(text)}</p>
       <input class="text task-note" placeholder="寫下細節（選填，例如名字）">
       <div class="task-box"><div class="tc"></div></div></div>`;
-    taskControl($('#secout .task-box'), { key: 'secret|' + (idx + 1), points: 30, label: '神秘任務 #' + (idx + 1) + '：' + text, text, cardTitle: '神秘任務', theme: '神秘任務' });
+    taskControl($('#secout .task-box'), { key: 'secret|' + (idx + 1), points: 30, label: '神秘小挑戰 #' + (idx + 1) + '：' + text, text, cardTitle: '神秘小挑戰', theme: '神秘小挑戰' });
   };
   return 'tools';
 });
@@ -4388,7 +4405,7 @@ const PORT_ROUTES = {
     "id": "main",
     "title": "園內路線：西進東出（7 站，約 2 小時）",
     "fit": "第一次來、只有 2 小時",
-    "summary": "妓院和大體育場（石膏像）冬天 16:00 停止入場，所以先看它們，最後到開到 17:00 的圓形競技場，從東邊出口離開。每一站的詳細故事和任務在龐貝景點卡的「現場路線任務」。",
+    "summary": "妓院和大體育場（石膏像）冬天 16:00 停止入場，所以先看它們，最後到開到 17:00 的圓形競技場，從東邊出口離開。每一站的詳細故事和小挑戰在龐貝景點卡的「現場路線小挑戰」。",
     "steps": [
      {
       "type": "景點",
@@ -6471,6 +6488,10 @@ const MONEY_PEOPLE = ['LEO', 'LINDA', 'SIMON', 'SANDY', 'DISEN', 'EVA', 'ERIC'];
 const MONEY_LEO = ['LEO', 'LINDA', 'SIMON', 'SANDY'];
 const MONEY_HOUSE = { LEO: 'LEO家', LINDA: 'LEO家', SIMON: 'LEO家', SANDY: 'LEO家', DISEN: 'DISEN家', EVA: 'DISEN家', ERIC: 'DISEN家' };
 const MONEY_CRUISE_END = '2026-12-19';   // 郵輪結束、DISEN一家回臺灣；之後的帳只有 LEO 家四人
+const MONEY_CATS = [
+  { id: '餐飲', color: '#E39B2D' }, { id: '交通', color: '#5F7F7C' }, { id: '門票景點', color: '#A84E1E' },
+  { id: '住宿', color: '#4B6A9B' }, { id: '購物伴手禮', color: '#8E5C9E' }, { id: '郵輪船上', color: '#2E8B8B' }, { id: '其他', color: '#8A8478' },
+];
 const MONEY_CUR = { EUR: '€', TWD: 'NT$', TND: 'TND ' };
 function moneyPeopleFor(date) { return date > MONEY_CRUISE_END ? MONEY_LEO : MONEY_PEOPLE; }
 function moneyFmt(cur, n) { const v = Math.round(n * 100) / 100; return (MONEY_CUR[cur] || cur + ' ') + v.toLocaleString('en-US', { minimumFractionDigits: cur === 'TWD' ? 0 : 2, maximumFractionDigits: cur === 'TWD' ? 0 : 2 }); }
@@ -6478,7 +6499,8 @@ function moneyList() {
   const m = Object.assign({}, LS.get('money:server', {}));
   const pend = LS.get('money:pending', []);
   pend.forEach((op) => { if (op.op === 'add') m[op.e.id] = op.e; else delete m[op.id]; });
-  return Object.values(m).sort((a, b) => (b.date + b.ts).localeCompare(a.date + a.ts));
+  const cats = LS.get('money:cats', {});
+  return Object.values(m).map((e) => (e.cat ? e : Object.assign({}, e, { cat: cats[e.id] || '' }))).sort((a, b) => (b.date + b.ts).localeCompare(a.date + a.ts));
 }
 function moneyQueue(op) {
   const pend = LS.get('money:pending', []);
@@ -6535,16 +6557,40 @@ function moneySummaryHtml(list) {
       <table class="money-tbl"><tr><th>${cur}</th><th>先付了</th><th>應該分攤</th></tr>${row('LEO家')}${row('DISEN家')}</table></div>`;
   }).join('');
 }
+function moneyPieHtml(list) {
+  const curs = Array.from(new Set(list.map((e) => e.cur)));
+  if (!curs.length) return '<p class="sub">記幾筆帳之後，這裡會出現分類圓餅圖。</p>';
+  return curs.map((cur) => {
+    const sums = {};
+    list.filter((e) => e.cur === cur).forEach((e) => { const k = e.cat || '未分類'; sums[k] = (sums[k] || 0) + (Number(e.amount) || 0); });
+    const total = Object.values(sums).reduce((a, b) => a + b, 0);
+    if (!total) return '';
+    const colorOf = (k) => (MONEY_CATS.find((c) => c.id === k) || { color: '#B8B0A0' }).color;
+    const keys = Object.keys(sums).sort((a, b) => sums[b] - sums[a]);
+    let a0 = -Math.PI / 2; const R = 80, C = 90;
+    const parts = keys.map((k) => {
+      const frac = sums[k] / total; const a1 = a0 + frac * Math.PI * 2;
+      let d;
+      if (frac > 0.9999) d = `M ${C - R} ${C} a ${R} ${R} 0 1 0 ${R * 2} 0 a ${R} ${R} 0 1 0 ${-R * 2} 0`;
+      else d = `M ${C} ${C} L ${C + R * Math.cos(a0)} ${C + R * Math.sin(a0)} A ${R} ${R} 0 ${frac > 0.5 ? 1 : 0} 1 ${C + R * Math.cos(a1)} ${C + R * Math.sin(a1)} Z`;
+      a0 = a1;
+      return `<path d="${d}" fill="${colorOf(k)}" stroke="var(--card)" stroke-width="2"></path>`;
+    }).join('');
+    const legend = keys.map((k) => `<div class="pie-row"><i style="background:${colorOf(k)}"></i><span>${esc(k)}</span><b>${moneyFmt(cur, sums[k])}</b><em>${Math.round(sums[k] / total * 100)}%</em></div>`).join('');
+    return `<div class="card pie-card"><b>${esc(cur)} 合計 ${moneyFmt(cur, total)}</b>
+      <div class="pie-wrap"><svg viewBox="0 0 180 180" width="160" height="160" role="img" aria-label="${esc(cur)} 花費分類圓餅圖">${parts}</svg><div class="pie-legend">${legend}</div></div></div>`;
+  }).join('');
+}
 function paintMoney() {
   const list = moneyList();
   const date = ($('#m-date') && $('#m-date').value) || today();
   const ppl = moneyPeopleFor(date);
-  const last = LS.get('money:last', { payer: '', cur: 'EUR' });
+  const last = LS.get('money:last', { payer: '', cur: 'EUR', cat: '' });
   const payer = ppl.includes(last.payer) ? last.payer : ppl[0];
   const pend = LS.get('money:pending', []).length;
   const rows = list.map((e) => `<div class="money-row">
       <div class="money-main"><b>${esc(e.item || '（沒寫項目）')}</b>
-        <span>${esc(e.date)}・<b>${esc(e.payer)}</b> 先付・分給 ${esc((e.split || []).join('、'))}${e.split && e.split.length ? '（每人 ' + moneyFmt(e.cur, e.amount / e.split.length) + '）' : ''}</span></div>
+        <span>${esc(e.date)}・${e.cat ? '<b>' + esc(e.cat) + '</b>・' : ''}<b>${esc(e.payer)}</b> 先付・分給 ${esc((e.split || []).join('、'))}${e.split && e.split.length ? '（每人 ' + moneyFmt(e.cur, e.amount / e.split.length) + '）' : ''}</span></div>
       <div class="money-amt">${moneyFmt(e.cur, Number(e.amount))}</div>
       <button type="button" class="money-del" data-mdel="${esc(e.id)}" aria-label="刪除這筆">✕</button>
     </div>`).join('');
@@ -6557,6 +6603,7 @@ function paintMoney() {
         <label class="field" style="flex:1"><span>金額</span><input class="text" id="m-amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></label>
         <label class="field"><span>幣別</span><select class="text" id="m-cur">${Object.keys(MONEY_CUR).map((c) => `<option value="${c}"${c === last.cur ? ' selected' : ''}>${c}</option>`).join('')}</select></label>
       </div>
+      <div class="field"><span>分類（做圓餅圖用）</span><div class="money-chips" id="m-cat">${MONEY_CATS.map((c) => `<button type="button" class="mchip${c.id === last.cat ? ' on' : ''}" data-cat="${c.id}">${c.id}</button>`).join('')}</div></div>
       <div class="field"><span>誰先付的</span><div class="money-chips" id="m-payer">${ppl.map((p) => `<button type="button" class="mchip${p === payer ? ' on' : ''}" data-payer="${p}">${p}</button>`).join('')}</div></div>
       <div class="field"><span>平分給誰（可以複選）</span><div class="money-chips" id="m-split">${ppl.map((p) => `<button type="button" class="mchip on" data-split="${p}">${p}</button>`).join('')}</div>
         <div class="money-quick"><button type="button" class="btn small ghost" data-mq="all">全部</button><button type="button" class="btn small ghost" data-mq="LEO家">只有 LEO家</button>${ppl.length > 4 ? '<button type="button" class="btn small ghost" data-mq="DISEN家">只有 DISEN家</button>' : ''}<button type="button" class="btn small ghost" data-mq="none">清除</button></div></div>
@@ -6565,10 +6612,12 @@ function paintMoney() {
     <h2>結算：兩家誰該給誰</h2>
     ${moneySummaryHtml(list)}
     <p class="sub" style="font-size:12.5px">不同幣別分開算，不會自動換匯。${pend ? `還有 ${pend} 筆在手機裡，連上網路會自動上傳。` : ''}${S.server.url ? '' : '還沒連上家庭雲端，帳只存在這支手機。'}</p>
+    <h2>花費分類圓餅圖</h2>${moneyPieHtml(list)}
     <h2>每一筆帳（${list.length}）</h2>
     <div class="money-list">${rows || '<p class="sub">還沒有帳。</p>'}</div>`);
   $('#m-date').onchange = () => paintMoney();
   $$('[data-payer]').forEach((b) => b.onclick = () => { $$('[data-payer]').forEach((x) => x.classList.remove('on')); b.classList.add('on'); });
+  $$('[data-cat]').forEach((b) => b.onclick = () => { const on = b.classList.contains('on'); $$('[data-cat]').forEach((x) => x.classList.remove('on')); if (!on) b.classList.add('on'); });
   $$('[data-split]').forEach((b) => b.onclick = () => b.classList.toggle('on'));
   $$('[data-mq]').forEach((b) => b.onclick = () => {
     const q = b.dataset.mq;
@@ -6581,8 +6630,11 @@ function paintMoney() {
     if (!(amt > 0)) { toast('請填金額'); return; }
     if (!pb) { toast('請選誰先付的'); return; }
     if (!split.length) { toast('請至少選一個要分攤的人'); return; }
-    const e = { id: 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: $('#m-date').value || today(), item: $('#m-item').value.trim(), amount: Math.round(amt * 100) / 100, cur: $('#m-cur').value, payer: pb.dataset.payer, split, by: S.player, ts: String(Date.now()) };
-    LS.set('money:last', { payer: e.payer, cur: e.cur });
+    const cb = $('[data-cat].on');
+    if (!cb) { toast('請選一個分類，之後才能做圓餅圖'); return; }
+    const e = { id: 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: $('#m-date').value || today(), item: $('#m-item').value.trim(), amount: Math.round(amt * 100) / 100, cur: $('#m-cur').value, payer: pb.dataset.payer, cat: cb.dataset.cat, split, by: S.player, ts: String(Date.now()) };
+    LS.set('money:last', { payer: e.payer, cur: e.cur, cat: e.cat });
+    { const mc = LS.get('money:cats', {}); mc[e.id] = e.cat; LS.set('money:cats', mc); }
     moneyQueue({ op: 'add', e });
     toast('記好了：' + e.payer + ' 付 ' + moneyFmt(e.cur, e.amount));
     paintMoney();
@@ -6657,10 +6709,10 @@ route('/port/:key', (key) => {
   return 'home';
 });
 
-/* 龐貝：現場路線任務（西進東出，配合冬季 16:00 停止入場的時間） */
+/* 龐貝：現場路線小挑戰（西進東出，配合冬季 16:00 停止入場的時間） */
 function pompeiiMissionHtml() {
   const done = LS.get('pmis:' + S.player, {});
-  return `<h2>龐貝現場路線任務（約 2 小時）</h2>
+  return `<h2>龐貝現場路線小挑戰（約 2 小時）</h2>
     <div class="card pcompare-banner" style="margin-bottom:12px">
       <div class="pcompare-icon">🏛️</div>
       <div class="pcompare-text">
@@ -6669,7 +6721,7 @@ function pompeiiMissionHtml() {
       </div>
       <a class="btn small" href="#/pompeii-compare">打開拉軸</a>
     </div>
-    <p class="sub">從海門進、圓形競技場出口出，一路往東不走回頭路。妓院和大體育場（石膏像）冬天 16:00 停止入場，所以照這個順序走。每完成一站的任務 +10 分。</p>
+    <p class="sub">從海門進、圓形競技場出口出，一路往東不走回頭路。妓院和大體育場（石膏像）冬天 16:00 停止入場，所以照這個順序走。每完成一站的小挑戰 +10 分。</p>
     <div class="stack">${POMPEII_MISSION.map((m) => `<div class="card pmis${done[m.n] ? ' done' : ''}">
       <div class="rstep-head"><span class="rstep-n">${esc(m.time)}</span><div class="rstep-t"><b>${m.n}. ${esc(m.zh)}</b><span>${esc(m.it)}・約 ${m.min} 分鐘</span></div></div>
       ${m.pastGlory ? `
@@ -6685,9 +6737,9 @@ function pompeiiMissionHtml() {
         <div style="margin-top:6px"><a class="btn small ghost" href="#/pompeii-compare?spot=${pompeiiSpotKey(m.zh)}">🖼️ 互動拉軸看今昔對比</a></div>
       </div>` : ''}
       ${m.story.split('\n').map((t) => `<p>${esc(t)}</p>`).join('')}
-      <div class="pmis-task"><b>🎯 任務：</b>${esc(m.task)}</div>
+      <div class="pmis-task"><b>🎯 小挑戰：</b>${esc(m.task)}</div>
       <div class="rstep-btns"><a class="btn small ghost" href="${gmPin(m.lat, m.lng)}" target="_blank" rel="noopener">🗺️ 在地圖看位置</a><a class="btn small ghost" href="${gmGo(m.lat, m.lng)}" target="_blank" rel="noopener">🧭 導航過去</a>
-        <button type="button" class="btn small${done[m.n] ? ' ghost' : ''}" data-pmis="${m.n}">${done[m.n] ? '✓ 已完成' : '完成任務 +10'}</button></div>
+        <button type="button" class="btn small${done[m.n] ? ' ghost' : ''}" data-pmis="${m.n}">${done[m.n] ? '✓ 已完成' : '完成小挑戰 +10'}</button></div>
     </div>`).join('')}</div>`;
 }
 document.addEventListener('click', (e) => {
@@ -6697,7 +6749,7 @@ document.addEventListener('click', (e) => {
   if (done[n]) return;
   done[n] = Date.now(); LS.set(k, done);
   const m = POMPEII_MISSION.find((x) => String(x.n) === n);
-  award({ key: 'pmis|' + n, points: 10, label: '龐貝路線任務：' + (m ? m.zh : n) });
+  award({ key: 'pmis|' + n, points: 10, label: '龐貝路線小挑戰：' + (m ? m.zh : n) });
   b.textContent = '✓ 已完成'; b.classList.add('ghost'); b.closest('.pmis').classList.add('done');
 });
 
@@ -6706,7 +6758,7 @@ route('/help', () => {
     <div class="card"><h3>每天早上</h3><p>打開「今天」，解鎖今天的城市卡：讀一個冷門小故事（不想讀可以跳過），挑一個九宮格主題，答 3 題加分題。</p></div>
     <div class="card"><h3>每日美味 Tapa 刮刮樂</h3><p>每天刮開一道西班牙美味點心或溫馨好運，只要大家當天有吃到或做到，點一下就能加 20 分！</p></div>
     <div class="card"><h3>西班牙旅行大圖鑑</h3><p>全西 30 款標誌事物（火腿、吉拿棒、羅馬水道橋、白雪公主城堡、大馬士革鋼劍等），看到就拍照打卡點亮圖鑑，旅行結束就是一本專屬家族見聞手冊！</p></div>
-    <div class="card"><h3>到了景點</h3><p>在城市裡點想去的景點卡：先答出發前的題目，看景點冷知識（覺得有趣就按「WoW 記!」），到現場做任務，最後答收尾 3 題。</p></div>
+    <div class="card"><h3>到了景點</h3><p>在城市裡點想去的景點卡：先答出發前的題目，看景點冷知識（覺得有趣就按「WoW 記!」），到現場做小挑戰，最後答收尾 3 題。</p></div>
     <div class="card"><h3>記帳與分帳</h3><p>上方的「💰 記帳」：誰先付錢就記一筆，選要平分給哪幾個人。結算只算兩家（LEO家、DISEN家），不同幣別分開算。12/20 以後的帳只能選 LEO家四個人。連上家庭雲端後，每個人看到的是同一本帳。</p></div>
     <div class="card"><h3>下船路線</h3><p>「郵輪靠港」頁的拿坡里和巴勒摩有路線建議：每個點都有「在地圖看位置」和「導航過去」，也能一次在 Google 地圖打開整段步行路線。</p></div>
     <div class="card"><h3>郵輪大圖鑑</h3><p>在「🏆 蒐集圖鑑」中的郵輪分頁分三區：船上免費體驗（+20）、船上付費體驗（另外隔開，+10，不用為了分數花錢）、下船後街上看得到的當地特色（+20）。拍照上傳就點亮。</p></div>
@@ -6715,9 +6767,9 @@ route('/help', () => {
     <div class="card"><h3>行前閱讀</h3><p>每個景點在參觀前兩天會開放一篇行前閱讀，大約 5 分鐘，讀完會更知道要看什麼。</p></div>
     <div class="card"><h3>小書架</h3><p>每座城市的頁面都有一個「也許出發前你會想看看」書架。點書背看介紹，勾了「我想看」的作品會在書架上發亮，也會收進「我的書單」。</p></div>
     <div class="card"><h3>郵輪靠港</h3><p>首頁的「郵輪靠港：我想去哪裡」可以選每個港口想去的地方，也看得到家人選了什麼。</p></div>
-    <div class="card"><h3>九宮格與照片任務</h3><p>拍滿 9 張就能一鍵拼貼。照片任務要拍照上傳，上傳成功才加分。</p></div>
+    <div class="card"><h3>九宮格與照片小挑戰</h3><p>拍滿 9 張就能一鍵拼貼。照片小挑戰要拍照上傳，上傳成功才加分。</p></div>
     <div class="card"><h3>留言</h3><p>在「排行」看大家的九宮格，留一句評語就 +5 分，每張照片只能留一次。</p></div>
-    <div class="card"><h3>計分</h3><p>初階題 10 分、挑戰題 20 分、長題 30 分、現場驗證 20 分、加分題 15 分、現場任務 30 分、九宮格 20 分、留言 5 分、小遊戲 5–30 分。每題只能答一次。</p></div>
+    <div class="card"><h3>計分</h3><p>初階題 10 分、挑戰題 20 分、長題 30 分、現場驗證 20 分、加分題 15 分、現場小挑戰 30 分、九宮格 20 分、留言 5 分、小遊戲 5–30 分。每題只能答一次。</p></div>
     <div class="card"><h3>沒有網路的時候</h3><p>題目、拍照、拼貼都能照常玩。上傳和分數會先存在手機，連上網路再自動補傳。</p></div>`);
   return 'home';
 });
@@ -7426,7 +7478,7 @@ route('/trip', () => {
       const mapBtn = (it.maps && it.maps.length)
         ? it.maps.map((m) => `<a class="btn small ghost" href="${esc(mapUrl(m.q))}" target="_blank" rel="noopener">${esc(m.label || '地圖')}</a>`).join('')
         : (it.q ? `<a class="btn small ghost" href="${esc(mapUrl(it.q))}" target="_blank" rel="noopener">地圖</a>` : '');
-      const cardBtn = sid ? `<a class="btn small ghost" href="#/card/${sid}">任務卡</a>` : '';
+      const cardBtn = sid ? `<a class="btn small ghost" href="#/card/${sid}">景點卡</a>` : '';
       const aside = it.aside ? `<details class="aside"><summary>延伸賞析</summary><p>${esc(it.aside).replace(/\n/g, '<br>')}</p></details>` : '';
       return `<li><div class="plan-main">${it.when ? `<span class="sub">${esc(it.when)}</span> ` : ''}<b>${esc(it.text)}</b> ${chips}${it.note ? `<div class="sub">${esc(it.note)}</div>` : ''}${aside}</div>
         <div class="plan-btns">${mapBtn}${cardBtn}</div></li>`;
@@ -7441,7 +7493,7 @@ route('/trip', () => {
     <div class="card docs-card"><b>訂房確認單</b><p class="sub" style="margin:4px 0 8px">確認單放在家庭雲端，只有家人打得開。打開過一次就會存在手機裡，沒網路也看得到。</p>
       <div id="docs">${docsCachedHtml()}</div><button class="btn small" type="button" id="docs-load">讀取確認單</button></div>
     <a class="btn ghost block" href="#/transport" style="margin:12px 0">🚕 交通總表（已訂／還沒訂）</a>
-    <h2>每一天</h2><p class="sub">「Disen家」只參加豪華郵輪行（12/11 抵達，12/19 下船回台灣），「Leo家」還會參加額外三週的西班牙之旅。「未定／推薦」是還沒決定的或是建議的行程。點「延伸賞析」看這個地點的推薦閱讀和電影。每個景點的「行前閱讀」在任務卡裡，參觀前兩天開放。</p>
+    <h2>每一天</h2><p class="sub">「Disen家」只參加豪華郵輪行（12/11 抵達，12/19 下船回台灣），「Leo家」還會參加額外三週的西班牙之旅。「未定／推薦」是還沒決定的或是建議的行程。點「延伸賞析」看這個地點的推薦閱讀和電影。每個景點的「行前閱讀」在景點卡裡，參觀前兩天開放。</p>
     <a class="btn ghost block" href="#/cruise" style="margin-bottom:12px">郵輪靠港：我想去哪裡（12/13–12/17）</a>
     <a class="btn ghost block" href="itinerario.html" target="_blank" style="margin-bottom:12px">🇪🇸 西班牙文 30 天完整行程頁（司機與導遊專用）</a>
     <div class="timeline">${rows}</div>`);
@@ -7551,7 +7603,7 @@ route('/cruise', () => {
         const sid = spotIdByTitle(o.spot);
         return `<div class="pick${mine ? ' on' : ''}"><div class="pick-main"><b>${esc(o.name)}</b>
             <div class="sub">適合：${esc(o.fit)}</div>
-            ${sid ? `<a href="#/card/${sid}">看行前閱讀和任務卡</a>` : ''}
+            ${sid ? `<a href="#/card/${sid}">看行前閱讀和景點卡</a>` : ''}
             <div class="pick-who">${names.length ? '想去的人：' + names.map(esc).join('、') : '還沒有人選'}</div></div>
           <button type="button" class="btn small${mine ? '' : ' ghost'}" data-pick="${id}">${mine ? '已選' : '我想去'}</button></div>`;
       }).join('');

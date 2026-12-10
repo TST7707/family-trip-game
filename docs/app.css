@@ -855,3 +855,17 @@ p,.sub,.tcard-note,.hub-s,.bcn-desc,.dex-mini-txt span{text-wrap:pretty;overflow
 .flt-field input{font:inherit;font-size:16px;color:var(--fg);background:var(--card);border:1px solid var(--line-strong);padding:10px;min-height:44px}
 .flt-preview{margin:12px 0;border:1px solid var(--line);background:var(--sunken)}
 .flt-preview canvas{display:block;width:100%;height:auto}
+
+/* v3.8 照片上傳置頂、圓餅圖、安裝提示 */
+.photo-first{margin:4px 0 14px;padding:12px;border:1.5px solid var(--primary);background:var(--card)}
+.photo-first .themes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pie-wrap{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.pie-wrap svg{flex:0 0 auto}
+.pie-legend{flex:1;min-width:170px;display:grid;gap:6px}
+.pie-row{display:grid;grid-template-columns:14px 1fr auto 42px;gap:8px;align-items:center;font-size:14px}
+.pie-row i{width:14px;height:14px;display:block}
+.pie-row em{font-style:normal;color:var(--muted);text-align:right}
+#install-sheet{position:fixed;left:0;right:0;bottom:0;z-index:60;padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:var(--card);border-top:2px solid var(--primary);box-shadow:0 -6px 24px rgba(0,0,0,.18)}
+#install-sheet h3{margin:0 0 6px;font-size:17px}
+#install-sheet ol{margin:6px 0 10px;padding-left:20px;line-height:1.7}
+#install-sheet .row{display:flex;gap:8px;flex-wrap:wrap}
