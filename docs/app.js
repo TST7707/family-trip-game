@@ -1,6 +1,6 @@
 ﻿'use strict';
 /* 家族任務遊戲 — single-page app. Content comes from content.json (generated from the script). */
-const APP_VERSION = '3.6';
+const APP_VERSION = '3.7';
 const TRIP_START = '2026-12-09';
 const TRIP_END = '2027-01-06';
 
@@ -2213,6 +2213,7 @@ route('/card/:id', async (id) => {
       html += `<h2>今日九宮格</h2><p class="sub">每人挑一個主題，家人之間盡量不要撞題。拍滿 9 張就能一鍵拼貼、一鍵上傳。</p>
         <div class="themes">${card.themes.map((t) => `<a class="theme-btn" href="#/grid/${card.id}/${t.key}"><b>${t.key}. ${esc(t.title)}</b><span>${esc(t.desc)}</span></a>`).join('')}</div>`;
     }
+    html += photoSetsHtml(card);
     html += quizHtml(card, 'b', '加分題');
   } else {
     // Spot card
@@ -2298,6 +2299,7 @@ route('/card/:id', async (id) => {
       ${card.tasks.length ? `<h2>現場出任務</h2><div class="stack">${card.tasks.map((t, i) => `<div class="card task-box" data-task="${i}"><p>${t}</p>
         <input class="text task-note" placeholder="寫下細節（選填，例如名字、地點）">
         <div class="tc"></div></div>`).join('')}</div>` : ''}
+      ${photoSetsHtml(card)}
       <a class="btn ghost block" href="#/grid/${card.id}/S">開一個這個景點的九宮格</a>
       ${quizHtml(card, 'q', '收尾 3 題')}
     </div>`;
@@ -2413,7 +2415,18 @@ route('/card/:id', async (id) => {
 
 
 /* ---------- nine-grid ---------- */
+/* v3.7：每張城市卡、景點卡都有兩組固定九宮格：風景精選、家人合照。雲端資料夾：上傳日期 / 城市｜卡片名稱 / 主題名稱 */
+const PHOTO_SETS = [
+  { key: 'V', title: '風景精選', icon: '🏞️', desc: '挑 9 張你最想分享給家人的風景照。' },
+  { key: 'F', title: '家人合照', icon: '👨‍👩‍👧', desc: '9 張你或家人的合照，可以輪流當攝影師。' },
+];
+function photoSetsHtml(card) {
+  return `<h2>📷 照片上傳</h2><p class="sub">每組 9 張，拍滿可以一鍵拼貼，並自動上傳到家庭雲端。雲端會照「上傳日期／${esc(card.title)}」分好資料夾，之後做旅遊手冊不用再分類。</p>
+    <div class="themes">${PHOTO_SETS.map((t) => `<a class="theme-btn" href="#/grid/${card.id}/${t.key}"><b>${t.icon} ${esc(t.title)}</b><span>${esc(t.desc)}</span></a>`).join('')}</div>`;
+}
 function gridTheme(card, key) {
+  const ps = PHOTO_SETS.find((t) => t.key === key);
+  if (ps) return { key: ps.key, title: ps.title, desc: ps.desc };
   if (key === 'S') return { key: 'S', title: card.title, desc: '在這個景點拍 9 張你覺得最有代表性的東西。' };
   return card.themes.find((t) => t.key === key);
 }

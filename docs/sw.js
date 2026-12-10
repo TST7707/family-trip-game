@@ -1,20 +1,20 @@
 ﻿/* Offline support: keep the app and all content on the phone. */
-const CACHE = 'ftg-v3.6';
+const CACHE = 'ftg-v3.7';
 const SHELL = [
   './',
   'index.html',
   'app.css',
-  'app.css?v=3.6',
+  'app.css?v=3.7',
   'app.js',
-  'app.js?v=3.6',
+  'app.js?v=3.7',
   'food-guide.js',
-  'food-guide.js?v=3.6',
+  'food-guide.js?v=3.7',
   'flight.js',
-  'flight.js?v=3.6',
+  'flight.js?v=3.7',
   'v3.js',
-  'v3.js?v=3.6',
+  'v3.js?v=3.7',
   'pompeii-art.js',
-  'pompeii-art.js?v=3.6',
+  'pompeii-art.js?v=3.7',
   'pompeii-compare.html',
   'content.json',
   'preread.json',
