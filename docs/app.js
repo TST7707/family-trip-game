@@ -1,6 +1,6 @@
 ﻿'use strict';
 /* 家族輕旅行 — single-page app. Content comes from content.json (generated from the script). */
-const APP_VERSION = '3.13';
+const APP_VERSION = '3.14';
 const TRIP_START = '2026-12-09';
 const TRIP_END = '2027-01-06';
 
@@ -6474,21 +6474,38 @@ function moneyQueue(op) {
   moneyFlush();
 }
 let moneyBusy = false;
-async function moneyFlush() {
-  if (moneyBusy || !S.server.url || !navigator.onLine) return;
+async function moneyFlush(manual) {
+  if (moneyBusy) return;
+  if (!S.server.url) { LS.set('money:err', '還沒連上家庭雲端'); return; }
+  if (!navigator.onLine) { LS.set('money:err', '手機目前沒有網路'); return; }
   moneyBusy = true;
+  let err = '';
   try {
     let pend = LS.get('money:pending', []);
     while (pend.length) {
-      await api('expense', pend[0]);
+      try {
+        await api('expense', pend[0]);
+      } catch (e) {
+        const msg = String((e && e.message) || e);
+        const net = (e instanceof TypeError) || /Failed to fetch|Load failed|NetworkError|JSON|Unexpected/i.test(msg);
+        if (net) throw e;
+        /* 雲端明確拒絕這一筆：搬到「沒傳成功」清單，不要讓它擋住後面的帳 */
+        const bad = LS.get('money:failed', []); bad.push({ op: pend[0], msg }); LS.set('money:failed', bad);
+        err = '有 1 筆被雲端拒絕：' + msg;
+      }
       pend = LS.get('money:pending', []).slice(1); LS.set('money:pending', pend);
     }
     const d = await apiGet({ action: 'expenses' });
     const m = {}; (d.items || []).forEach((e) => { m[e.id] = e; });
     LS.set('money:server', m);
+    if (!err) LS.set('money:err', '');
+  } catch (e) {
+    err = '連不上家庭雲端（' + String((e && e.message) || e).slice(0, 60) + '）';
+  } finally {
+    if (err) LS.set('money:err', err);
+    moneyBusy = false;
     if (location.hash.startsWith('#/money')) paintMoney();
-  } catch (e) { /* 沒網路就先存在手機，下次再傳 */ }
-  finally { moneyBusy = false; }
+  }
 }
 function moneySettle(list) {
   const by = {};   // cur -> { person: net }
@@ -6612,7 +6629,7 @@ function paintMoney() {
     </div>
     <h2>結算：兩家誰該給誰</h2>
     ${moneySummaryHtml(list)}
-    <p class="sub" style="font-size:12.5px">不同幣別分開算，不會自動換匯。${pend ? `還有 ${pend} 筆在手機裡，連上網路會自動上傳。` : ''}${S.server.url ? '' : '還沒連上家庭雲端，帳只存在這支手機。'}</p>
+    <p class="sub" style="font-size:12.5px">不同幣別分開算，不會自動換匯。${pend ? `還有 ${pend} 筆在手機裡，還沒上傳。` : ''}${LS.get('money:err', '') ? `<br><b style="color:#E39B2D">原因：${esc(LS.get('money:err', ''))}</b>` : ''}${pend ? ' <button type="button" class="btn small" id="m-retry">立刻重試上傳</button>' : ''}${S.server.url ? '' : '還沒連上家庭雲端，帳只存在這支手機。'}</p>
     <h2>🧾 收據照片</h2>
     <div class="card"><p class="sub" style="margin:0 0 8px">把所有收據拍下來上傳，一次可以選很多張。雲端會分到「上傳日期／記帳｜收據」。</p>
       <label class="field"><span>備註（店名或金額，選填，會放在檔名）</span><input class="text" id="rc-note" maxlength="20" placeholder="例如：超市 23.5"></label>
@@ -6631,6 +6648,7 @@ function paintMoney() {
     const q = b.dataset.mq;
     $$('[data-split]').forEach((x) => x.classList.toggle('on', q === 'all' || MONEY_HOUSE[x.dataset.split] === q));
   });
+  const rb = $('#m-retry'); if (rb) rb.onclick = () => { toast('重試中…'); moneyFlush(true); };
   $('#m-add').onclick = () => {
     const amt = Number(String($('#m-amt').value).trim().replace(/，|,/g, '.').replace(/[。．]/g, '.').replace(/[^0-9.]/g, ''));
     const pb = $('[data-payer].on');
