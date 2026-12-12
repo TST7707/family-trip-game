@@ -1,6 +1,6 @@
 ﻿'use strict';
 /* 家族輕旅行 — single-page app. Content comes from content.json (generated from the script). */
-const APP_VERSION = '3.14';
+const APP_VERSION = '3.15';
 const TRIP_START = '2026-12-09';
 const TRIP_END = '2027-01-06';
 
@@ -6474,8 +6474,18 @@ function moneyQueue(op) {
   moneyFlush();
 }
 let moneyBusy = false;
+const MONEY_OLD = '雲端程式是舊版，還不支援記帳同步。帳都還在這支手機裡，沒有遺失';
 async function moneyFlush(manual) {
   if (moneyBusy) return;
+  /* v3.14 曾把「雲端太舊」誤判成被拒絕而搬走的帳，這裡搬回來 */
+  const failed = LS.get('money:failed', []);
+  if (failed.length) {
+    const back = failed.filter((f) => /unknown action/.test(f.msg)).map((f) => f.op);
+    if (back.length) {
+      LS.set('money:pending', back.concat(LS.get('money:pending', [])));
+      LS.set('money:failed', failed.filter((f) => !/unknown action/.test(f.msg)));
+    }
+  }
   if (!S.server.url) { LS.set('money:err', '還沒連上家庭雲端'); return; }
   if (!navigator.onLine) { LS.set('money:err', '手機目前沒有網路'); return; }
   moneyBusy = true;
@@ -6489,7 +6499,8 @@ async function moneyFlush(manual) {
         const msg = String((e && e.message) || e);
         const net = (e instanceof TypeError) || /Failed to fetch|Load failed|NetworkError|JSON|Unexpected/i.test(msg);
         if (net) throw e;
-        /* 雲端明確拒絕這一筆：搬到「沒傳成功」清單，不要讓它擋住後面的帳 */
+        if (/unknown action/.test(msg)) { err = MONEY_OLD; throw new Error('old'); }
+        /* 雲端明確拒絕這一筆（例如金額不對）：搬到「沒傳成功」清單，不要擋住後面的帳 */
         const bad = LS.get('money:failed', []); bad.push({ op: pend[0], msg }); LS.set('money:failed', bad);
         err = '有 1 筆被雲端拒絕：' + msg;
       }
@@ -6500,7 +6511,9 @@ async function moneyFlush(manual) {
     LS.set('money:server', m);
     if (!err) LS.set('money:err', '');
   } catch (e) {
-    err = '連不上家庭雲端（' + String((e && e.message) || e).slice(0, 60) + '）';
+    const msg = String((e && e.message) || e);
+    if (/unknown action/.test(msg)) err = MONEY_OLD;
+    else if (!err) err = '連不上家庭雲端（' + msg.slice(0, 60) + '）';
   } finally {
     if (err) LS.set('money:err', err);
     moneyBusy = false;
