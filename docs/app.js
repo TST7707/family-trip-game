@@ -1,6 +1,6 @@
 ﻿'use strict';
 /* 家族輕旅行 — single-page app. Content comes from content.json (generated from the script). */
-const APP_VERSION = '3.12';
+const APP_VERSION = '3.13';
 const TRIP_START = '2026-12-09';
 const TRIP_END = '2027-01-06';
 
@@ -6523,6 +6523,41 @@ function moneySummaryHtml(list) {
       <table class="money-tbl"><tr><th>${cur}</th><th>先付了</th><th>應該分攤</th></tr>${row('LEO家')}${row('DISEN家')}</table></div>`;
   }).join('');
 }
+function receiptsBind() {
+  const input = $('#rc-files'); if (!input) return;
+  const paint = async () => {
+    const tray = $('#rc-tray'); if (!tray) return;
+    const list = LS.get('receipts', []).filter((r) => r.by === S.player).slice(-12).reverse();
+    const html = [];
+    for (const r of list) {
+      const b = await DB.get(r.key).catch(() => null);
+      if (b) html.push(`<div class="flt-thumb" title="${esc(r.date + ' ' + (r.note || ''))}"><img src="${URL.createObjectURL(b)}" alt="收據 ${esc(r.date)}"></div>`);
+    }
+    if (tray.isConnected) tray.innerHTML = html.join('') || '<p class="sub" style="margin:0">還沒有收據。</p>';
+  };
+  input.onchange = async () => {
+    const files = Array.from(input.files || []); if (!files.length) return;
+    const note = ($('#rc-note').value || '').trim().replace(/[\\/:*?"<>|]/g, ' ');
+    const msg = $('#rc-msg'); let done = 0;
+    const all = LS.get('receipts', []);
+    for (const f of files) {
+      try {
+        const key = 'photo:receipt:' + Date.now() + '-' + done;
+        const blob = await shrinkPhoto(f);
+        await DB.put(key, blob);
+        all.push({ key, date: today(), note, by: S.player, ts: Date.now() });
+        LS.set('receipts', all);
+        await queueKeepPhoto(key, { city: '記帳', cardTitle: '收據', theme: '收據', slot: (note || '收據') + '-' + (all.length) });
+        done++;
+      } catch (e) { /* 單張失敗不中斷 */ }
+      msg.textContent = '處理中… ' + done + ' / ' + files.length;
+    }
+    input.value = '';
+    msg.textContent = '已存好 ' + done + ' 張。' + (S.server.url && S.player ? '已排進家庭雲端上傳清單，連上網路就會上傳。' : '還沒連上家庭雲端，目前只存在這支手機。');
+    paint();
+  };
+  paint();
+}
 function moneyPieHtml(list) {
   const curs = Array.from(new Set(list.map((e) => e.cur)));
   if (!curs.length) return '<p class="sub">記幾筆帳之後，這裡會出現分類圓餅圖。</p>';
@@ -6566,7 +6601,7 @@ function paintMoney() {
       <label class="field"><span>日期</span><input class="text" type="date" id="m-date" value="${esc(date)}" min="2026-11-01" max="2027-01-31"></label>
       <label class="field"><span>買了什麼</span><input class="text" id="m-item" placeholder="例如：聖家堂門票、晚餐、計程車" maxlength="40"></label>
       <div class="money-amtrow">
-        <label class="field" style="flex:1"><span>金額</span><input class="text" id="m-amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></label>
+        <label class="field" style="flex:1"><span>金額</span><input class="text" id="m-amt" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="例如 12.50"></label>
         <label class="field"><span>幣別</span><select class="text" id="m-cur">${Object.keys(MONEY_CUR).map((c) => `<option value="${c}"${c === last.cur ? ' selected' : ''}>${c}</option>`).join('')}</select></label>
       </div>
       <div class="field"><span>分類（做圓餅圖用）</span><div class="money-chips" id="m-cat">${MONEY_CATS.map((c) => `<button type="button" class="mchip${c.id === last.cat ? ' on' : ''}" data-cat="${c.id}">${c.id}</button>`).join('')}</div></div>
@@ -6578,11 +6613,18 @@ function paintMoney() {
     <h2>結算：兩家誰該給誰</h2>
     ${moneySummaryHtml(list)}
     <p class="sub" style="font-size:12.5px">不同幣別分開算，不會自動換匯。${pend ? `還有 ${pend} 筆在手機裡，連上網路會自動上傳。` : ''}${S.server.url ? '' : '還沒連上家庭雲端，帳只存在這支手機。'}</p>
+    <h2>🧾 收據照片</h2>
+    <div class="card"><p class="sub" style="margin:0 0 8px">把所有收據拍下來上傳，一次可以選很多張。雲端會分到「上傳日期／記帳｜收據」。</p>
+      <label class="field"><span>備註（店名或金額，選填，會放在檔名）</span><input class="text" id="rc-note" maxlength="20" placeholder="例如：超市 23.5"></label>
+      <label class="btn block gp-pick">拍照或選收據照片（可多選）<input type="file" id="rc-files" accept="image/*" multiple></label>
+      <p class="sub" id="rc-msg" style="margin:8px 0 0"></p>
+      <div class="flt-tray" id="rc-tray"></div></div>
     <h2>花費分類圓餅圖</h2>${moneyPieHtml(list)}
     <h2>每一筆帳（${list.length}）</h2>
     <div class="money-list">${rows || '<p class="sub">還沒有帳。</p>'}</div>`);
   $('#m-date').onchange = () => paintMoney();
   $$('[data-payer]').forEach((b) => b.onclick = () => { $$('[data-payer]').forEach((x) => x.classList.remove('on')); b.classList.add('on'); });
+  receiptsBind();
   $$('[data-cat]').forEach((b) => b.onclick = () => { const on = b.classList.contains('on'); $$('[data-cat]').forEach((x) => x.classList.remove('on')); if (!on) b.classList.add('on'); });
   $$('[data-split]').forEach((b) => b.onclick = () => b.classList.toggle('on'));
   $$('[data-mq]').forEach((b) => b.onclick = () => {
@@ -6590,7 +6632,7 @@ function paintMoney() {
     $$('[data-split]').forEach((x) => x.classList.toggle('on', q === 'all' || MONEY_HOUSE[x.dataset.split] === q));
   });
   $('#m-add').onclick = () => {
-    const amt = Number($('#m-amt').value);
+    const amt = Number(String($('#m-amt').value).trim().replace(/，|,/g, '.').replace(/[。．]/g, '.').replace(/[^0-9.]/g, ''));
     const pb = $('[data-payer].on');
     const split = $$('[data-split].on').map((x) => x.dataset.split);
     if (!(amt > 0)) { toast('請填金額'); return; }
