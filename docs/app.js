@@ -1,6 +1,6 @@
 ﻿'use strict';
 /* 家族輕旅行 — single-page app. Content comes from content.json (generated from the script). */
-const APP_VERSION = '3.15';
+const APP_VERSION = '3.16';
 const TRIP_START = '2026-12-09';
 const TRIP_END = '2027-01-06';
 
@@ -5504,7 +5504,9 @@ const PORT_ROUTES = {
       "hours": "街道全天；Musei di Strada Nuova 週一休館",
       "ticket": "街道免費",
       "desc": "UNESCO 世界遺產，16 世紀貴族宮殿沿街排開，Palazzo Rosso、Bianco、Tursi 都在這條街上。週一博物館休館，可以看立面，部分宮殿的大廳或中庭若有開放可探頭欣賞。",
-      "walk": "回到 De Ferrari 地鐵站約 8 分鐘"
+      "walk": "回到 De Ferrari 地鐵站約 8 分鐘",
+      "link": "#/genoa",
+      "linkText": "🏛️ 12 棟宮殿導覽與八卦"
      },
      {
       "time": "14:45",
@@ -5528,7 +5530,9 @@ const PORT_ROUTES = {
       "hours": "—",
       "ticket": "—",
       "desc": "出站後往海邊走就是 Stazione Marittima。時間還夠的話，可以在海運站附近喝杯咖啡。",
-      "walk": "步行約 7 分鐘到海運站，16:30 前登船"
+      "walk": "步行約 7 分鐘到海運站，16:30 前登船",
+      "link": "#/genoa",
+      "linkText": "👑 王子宮殿（時間夠才去）"
      }
     ]
    }
@@ -6036,6 +6040,7 @@ function routeStepHtml(s, i) {
     ${s.desc ? `<p>${esc(s.desc)}</p>` : ''}
     ${info ? `<div class="rstep-info">${info}</div>` : ''}
     ${s.walk ? `<div class="rstep-walk">🚶 ${esc(s.walk)}</div>` : ''}
+    ${s.link ? `<div class="rstep-btns"><a class="btn small" href="${esc(s.link)}">${esc(s.linkText || '看更多')}</a></div>` : ''}
     ${s.lat != null ? `<div class="rstep-btns"><a class="btn small ghost" href="${gmPin(s.lat, s.lng)}" target="_blank" rel="noopener">🗺️ 在地圖看位置</a><a class="btn small ghost" href="${gmGo(s.lat, s.lng)}" target="_blank" rel="noopener">🧭 從這裡導航過去</a></div>` : ''}
   </div>`;
 }
@@ -6739,6 +6744,7 @@ route('/port/:key', (key) => {
     <div class="kicker">${esc(dayName(p.date))} · ${esc(p.en)}</div><h1>${esc(p.name)}</h1>
     ${cp ? `<p class="sub">靠港 ${esc(cp.hours)}。${esc(cp.tip)}</p>` : ''}
     ${shelfHtml('cruise', p.shelf)}
+    ${key === 'genoa' ? `<a class="card pcompare-banner" href="#/genoa"><div class="pcompare-icon">🏛️</div><div class="pcompare-text"><b>新街 12 棟宮殿・王子宮殿・熱那亞為什麼特別</b><span>邊走邊看、看到就勾，每棟有三個特點和一則八卦</span></div><span class="btn small">打開</span></a>` : ''}
     <h2>遊覽建議路線</h2>
     <p class="sub">搭車和下車的位置、每個景點都能直接在 Google 地圖打開。</p>
     ${portRoutesHtml(p.routes)}
