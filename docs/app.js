@@ -1,6 +1,6 @@
 ﻿'use strict';
 /* 家族輕旅行 — single-page app. Content comes from content.json (generated from the script). */
-const APP_VERSION = '3.17';
+const APP_VERSION = '3.18';
 const TRIP_START = '2026-12-09';
 const TRIP_END = '2027-01-06';
 
@@ -2466,9 +2466,9 @@ const PHOTO_SETS = [
 function photoSetsHtml(card) {
   const t = PHOTO_SETS[0];
   return `<div class="photo-first"><h2 style="margin-top:0">📷 上傳照片</h2>
-    <a class="btn block" href="#/grid/${card.id}/${t.key}" style="text-align:center">${t.icon} 選照片、排版、上傳（最多 9 張）</a>
+    <a class="btn block" href="#/grid/${card.id}/${t.key}" style="text-align:center">${t.icon} 選照片、排版、上傳（2–12 張）</a>
     <button type="button" class="btn ghost block" data-video="${esc(card.id)}" style="margin-top:8px">🎬 上傳影片（打開雲端資料夾）</button>
-    <p class="sub" style="margin:6px 0 0;font-size:12.5px">雲端會自動分到「上傳日期／${esc(placeOf(card).city)}｜${esc(placeOf(card).folder)}」。影片會打開今天的雲端資料夾，直接在裡面上傳。</p></div>`;
+    <p class="sub" style="margin:6px 0 0;font-size:12.5px">雲端會自動分到「上傳日期／${esc(placeOf(card).city)}｜${esc(placeOf(card).folder)}」。影片會打開今天的雲端資料夾，直接在裡面上傳。</p></div>${typeof placeIntroHtml === 'function' ? placeIntroHtml(card) : ''}`;
 }
 async function openVideoFolder(cardId) {
   const card = CARD[cardId] || (typeof EXTRA_CARDS !== 'undefined' ? EXTRA_CARDS[cardId] : null); if (!card) return;

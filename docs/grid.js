@@ -72,7 +72,24 @@ function gridCover(g, img, x, y, w, h, n, dark) {
   g.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, x, y, w, h);
   g.restore();
 }
-/* 說明文字：第一行地點（粗體：中文＋當地語言），第二行拍攝者與日期（一般體） */
+/* 心情小語：用家人挑的句式和自己寫的字，印在拼貼最下方（沒選就不印） */
+let GRID_NOTE = '';
+function gridNoteLines(g) {
+  if (!GRID_NOTE) return [];
+  g.font = '400 40px ' + GRID_SANS;
+  const out = [];
+  Array.from('「' + GRID_NOTE + '」').forEach((ch) => {
+    const cur = out.length ? out[out.length - 1] : '';
+    if (!out.length || g.measureText(cur + ch).width > 1300) out.push(ch); else out[out.length - 1] = cur + ch;
+  });
+  return out;
+}
+function gridExtra() {
+  if (!GRID_NOTE) return 0;
+  const g = document.createElement('canvas').getContext('2d');
+  return 28 + gridNoteLines(g).length * 58;
+}
+/* 說明文字：第一行地點（粗體：中文＋當地語言），第二行拍攝者與日期（一般體），第三段起是心情小語 */
 function gridCaption(g, x, y, maxW, ink, mute, place, who, date) {
   const line1 = place.local ? place.zh + '　' + place.local : place.zh;
   let size = 56;
@@ -82,6 +99,11 @@ function gridCaption(g, x, y, maxW, ink, mute, place, who, date) {
   g.fillStyle = ink; g.fillText(line1, x, y + size);
   g.font = '400 34px ' + GRID_SANS; g.fillStyle = mute;
   g.fillText('拍攝：' + who + '　' + date.replace(/-/g, '.'), x, y + size + 58);
+  const lines = gridNoteLines(g);
+  if (lines.length) {
+    g.font = '400 40px ' + GRID_SANS; g.fillStyle = ink;
+    lines.forEach((ln, k) => g.fillText(ln, x, y + size + 58 + 28 + 40 + k * 58));
+  }
 }
 const gridAr = (img) => (img ? Math.min(1.8, Math.max(0.62, img.width / img.height)) : 1);
 /* 依比例排成幾列（每列填滿寬度），回傳每格方塊與總高度 */
@@ -116,7 +138,7 @@ const GRID_DRAW = {
   'mag-cover'(cv, imgs, place, who, date) {
     const W = 1500, n = imgs.length, heroH = 1000, M = 60, gap = 12;
     const rest = imgs.slice(1), rr = rest.length ? gridRows(rest, M, heroH + 30, W - M * 2, gap) : { boxes: [], h: -30 };
-    const capY = heroH + 30 + rr.h + 60, H = capY + 40 + 170;
+    const capY = heroH + 30 + rr.h + 60, H = capY + 40 + 170 + gridExtra();
     const g = gridCanvas(cv, W, H, '#FFFFFF');
     gridCover(g, imgs[0], 0, 0, W, heroH, 1, false);
     rr.boxes.forEach((b) => gridCover(g, rest[b.i], b.x, b.y, b.w, b.h, b.i + 2, false));
@@ -126,7 +148,7 @@ const GRID_DRAW = {
   'mag-split'(cv, imgs, place, who, date) {
     const W = 1500, M = 70, gap = 14, colH = 1150, n = imgs.length;
     const leftW = n >= 8 ? 700 : 860, rx = M + leftW + gap, rw = W - M - rx;
-    const H = M + colH + 60 + 170;
+    const H = M + colH + 60 + 170 + gridExtra();
     const g = gridCanvas(cv, W, H, '#F6F3EC');
     gridCover(g, imgs[0], M, M, leftW, colH, 1, false);
     const boxes = []; gridMosaic(gridIds(n - 1), rx, M, rw, colH, gap, boxes);
@@ -136,14 +158,14 @@ const GRID_DRAW = {
   },
   'col-rows'(cv, imgs, place, who, date) {
     const W = 1500, M = 60, gap = 12, rr = gridRows(imgs, M, M, W - M * 2, gap);
-    const H = M + rr.h + 70 + 170;
+    const H = M + rr.h + 70 + 170 + gridExtra();
     const g = gridCanvas(cv, W, H, '#FFFFFF');
     rr.boxes.forEach((b) => gridCover(g, imgs[b.i], b.x, b.y, b.w, b.h, b.i + 1, false));
     g.fillStyle = '#16150F'; g.fillRect(M, M + rr.h + 40, W - M * 2, 3);
     gridCaption(g, M, M + rr.h + 70, W - M * 2, '#16150F', '#6C665A', place, who, date);
   },
   'col-mosaic'(cv, imgs, place, who, date) {
-    const W = 1500, M = 60, gap = 12, S = W - M * 2, H = M + S + 70 + 170;
+    const W = 1500, M = 60, gap = 12, S = W - M * 2, H = M + S + 70 + 170 + gridExtra();
     const g = gridCanvas(cv, W, H, '#F1EDE4');
     const boxes = []; gridMosaic(gridIds(imgs.length), M, M, S, S, gap, boxes);
     boxes.forEach((b) => gridCover(g, imgs[b.i], b.x, b.y, b.w, b.h, b.i + 1, false));
@@ -153,7 +175,7 @@ const GRID_DRAW = {
   'alb-polaroid'(cv, imgs, place, who, date) {
     const W = 1500, M = 90, gap = 56, n = imgs.length, cols = (n <= 4 ? 2 : 3), rows = Math.ceil(n / cols);
     const pw = (W - M * 2 - gap * (cols - 1)) / cols, side = 24, ph = pw + 72, ps = pw - side * 2;
-    const gh = rows * ph + (rows - 1) * gap, H = M + gh + 90 + 170;
+    const gh = rows * ph + (rows - 1) * gap, H = M + gh + 90 + 170 + gridExtra();
     const g = gridCanvas(cv, W, H, '#E6DCC8');
     const rot = [-2.6, 1.8, -1.2, 2.8, -2, 1.2, -2.8, 2.2, -1.6, 1.6, -2.2, 2.6];
     for (let i = 0; i < n; i++) {
@@ -172,7 +194,7 @@ const GRID_DRAW = {
   'alb-paper'(cv, imgs, place, who, date) {
     const W = 1500, M = 90, gap = 44, n = imgs.length, cols = n <= 4 ? 2 : n <= 9 ? 3 : 4, rows = Math.ceil(n / cols);
     const cw = (W - M * 2 - gap * (cols - 1)) / cols, ch = cw * 0.75, mat = 14;
-    const gh = rows * ch + (rows - 1) * gap, H = M + gh + 70 + 170;
+    const gh = rows * ch + (rows - 1) * gap, H = M + gh + 70 + 170 + gridExtra();
     const g = gridCanvas(cv, W, H, '#2A2622');
     for (let i = 0; i < n; i++) {
       const r = Math.floor(i / cols), c = i % cols, inRow = Math.min(cols, n - r * cols);
@@ -190,7 +212,7 @@ const GRID_DRAW = {
   'alb-film'(cv, imgs, place, who, date) {
     const W = 1500, n = imgs.length, per = n === 1 ? 1 : n === 2 ? 2 : n === 3 ? 3 : n === 4 ? 2 : n <= 9 ? 3 : 4, rows = Math.ceil(n / per);
     const m = 90, gap = 20, band = 40, cell = (W - m * 2 - gap * (per - 1)) / per, rowH = cell + band * 2;
-    const H = 60 + rowH * rows + gap * (rows - 1) + 60 + 170;
+    const H = 60 + rowH * rows + gap * (rows - 1) + 60 + 170 + gridExtra();
     const g = gridCanvas(cv, W, H, '#0E0D0C');
     for (let r = 0; r < rows; r++) {
       const y = 60 + r * (rowH + gap), inRow = Math.min(per, n - r * per);
@@ -203,12 +225,46 @@ const GRID_DRAW = {
     gridCaption(g, 90, 60 + rowH * rows + gap * (rows - 1) + 50, W - 180, '#F3EDE0', '#B5AC9A', place, who, date);
   },
 };
-function gridDraw(cv, layout, imgs, place, who, date) {
+function gridDraw(cv, layout, imgs, place, who, date, note) {
+  GRID_NOTE = String(note || '').trim();
   (GRID_DRAW[layout] || GRID_DRAW['col-rows'])(cv, imgs, place, who, date);
   return cv;
 }
 
+/* ---------- 心情小語：家人點選句式，也可以自己寫 ---------- */
+const NOTE_BASE = [
+  { t: '天氣', chips: ['天晴雲交替', '豔陽高照', '冷風呼呼', '陰陰涼涼', '小雨綿綿', '霧氣濛濛', '風好大', '藍天白雲', '夕陽好美'] },
+  { t: '心情', chips: ['超開心', '好放鬆', '被治癒了', '好感動', '有點累', '肚子餓了', '好期待', '想再來一次', '家人都在，很幸福'] },
+];
+const NOTE_EXTRA = {
+  'barcelona-s8': [
+    { t: '山上的風景', chips: ['岩石形狀好奇特', '雲霧在腳下', '走小路好舒服', '纜車好刺激', '空氣好清新', '像到了另一個世界'] },
+    { t: '聽少年合唱團', chips: ['歌聲好乾淨', '像天使唱歌', '聽到起雞皮疙瘩', '男孩們好認真', '想跟著一起唱', '安靜到心都靜下來'] },
+  ],
+};
+for (let i = 0; i < 6; i++) NOTE_EXTRA['stay' + i] = [{ t: '這個住的地方', chips: ['房間好舒服', '床好好睡', '窗外風景很美', '離景點很近', '早餐很棒', '有點吵', '很有家的感覺', '想再住一次'] }];
+function noteGroups(card) { return NOTE_BASE.concat(NOTE_EXTRA[card.id] || []); }
+
+/* ---------- 地點小介紹（顯示在照片上傳區下方，也出現在拼貼頁） ---------- */
+const PLACE_INTRO = {
+  'barcelona-s8': {
+    title: '🎶 小知識：蒙瑟拉特少年合唱團',
+    body: [
+      '蒙瑟拉特的修道院裡，住著歐洲最古老的少年合唱團之一，叫 Escolania（艾斯科拉尼亞）。文件顯示，這裡 14 世紀就有宗教和音樂學校，合唱團自己的說法是「在蒙瑟拉特唱了七百年」。',
+      '現在有大約 46 到 48 個男孩，年紀 9 到 14 歲，從加泰隆尼亞各地來。他們不只唱歌，也在這裡上學、吃飯、玩耍，要通過聲音、成績、適應力和人緣的考驗才能進來。',
+      '他們最有名的兩首歌：中午的〈Salve Regina〉（聖母頌），還有〈Virolai〉，這是獻給黑聖母的歌，詞是詩人 Jacint Verdaguer 1880 年寫的，大家叫它「四月玫瑰（Rosa d\'abril）」。',
+      '傳統上平日中午前後會唱，傍晚有晚禱；週六合唱團不唱，週日有彌撒。但時間會隨學校行事曆和節日改變，聖誕假期更要小心，請到現場看公告或查 escolania.cat。',
+      '聽的時候可以想：這些孩子和你們差不多大，每天要站在這麼大的教堂裡唱歌，是什麼感覺？',
+    ],
+  },
+};
+function placeIntroHtml(card) {
+  const it = card && PLACE_INTRO[card.id]; if (!it) return '';
+  return `<details class="read" style="margin-top:12px"><summary>${esc(it.title)}</summary><div class="inner reading">${it.body.map((t) => `<p>${esc(t)}</p>`).join('')}</div></details>`;
+}
+
 route('/grid/:cardId/:key', (cardId, key) => {
+  if (/^stay\d+$/.test(cardId) && typeof registerStay === 'function') registerStay(Number(cardId.slice(4)));
   const card = CARD[cardId] || EXTRA_CARDS[cardId];
   const theme = card && gridTheme(card, key);
   if (!theme) { location.hash = '#/'; return; }
@@ -218,6 +274,10 @@ route('/grid/:cardId/:key', (cardId, key) => {
   if (GRID_OLD[layout]) layout = GRID_OLD[layout];
   if (!GRID_LAYOUTS.some((l) => l.id === layout)) layout = 'mag-cover';
   const blobs = Array(GRID_MAX).fill(null);
+  const nk = 'gridnote:' + cardId;
+  const nst = LS.get(nk, { chips: [], text: '' });
+  const picked = new Set(nst.chips || []);
+  const noteText = () => { const t = ($('#gp-ntext') ? $('#gp-ntext').value : (nst.text || '')).trim(); return Array.from(picked).concat(t ? [t] : []).join('・'); };
   const urls = [];
   const bmps = new WeakMap();
   let sel = -1, busy = false;
@@ -227,6 +287,10 @@ route('/grid/:cardId/:key', (cardId, key) => {
     <label class="btn block gp-pick">選照片（2–12 張）<input type="file" id="gp-files" accept="image/*" multiple></label>
     <div class="slots" id="slots"></div>
     <p class="sub" id="gp-hint" style="margin:8px 0"></p>
+    ${placeIntroHtml(card)}
+    <h2>寫一句心情（選填）</h2>
+    <div class="card" id="gp-note">${noteGroups(card).map((gr) => `<p class="section-label">${esc(gr.t)}</p><div class="money-chips">${gr.chips.map((c) => `<button type="button" class="mchip${picked.has(c) ? ' on' : ''}" data-nchip="${esc(c)}">${esc(c)}</button>`).join('')}</div>`).join('')}
+      <label class="field"><span>自己寫（選填，會印在拼貼最下面）</span><input class="text" id="gp-ntext" maxlength="60" placeholder="例如：今天的雲好像棉花糖" value="${esc(nst.text || '')}"></label></div>
     <div class="flt-tabs" id="gp-fam"></div>
     <div class="flt-tabs" id="gp-tabs"></div>
     <p class="sub" id="gp-lsub" style="margin:0 0 6px"></p>
@@ -252,11 +316,14 @@ route('/grid/:cardId/:key', (cardId, key) => {
       const imgs = [];
       for (const b of blobs) if (b) imgs.push(await bitmapOf(b));
       while (imgs.length < GRID_MIN) imgs.push(null);   // 還沒選照片時，用空格示範版型
-      gridDraw(cv, layout, imgs, place, S.player, today());
+      gridDraw(cv, layout, imgs, place, S.player, today(), noteText());
     } catch (e) { /* 預覽失敗時，上傳仍可進行 */ }
     drawing = false;
     if (again) { again = false; redraw(); }
   };
+  const saveNote = () => { LS.set(nk, { chips: Array.from(picked), text: ($('#gp-ntext') ? $('#gp-ntext').value : '') }); redraw(); };
+  $$('[data-nchip]').forEach((b) => b.onclick = () => { const c = b.dataset.nchip; if (picked.has(c)) picked.delete(c); else picked.add(c); b.classList.toggle('on', picked.has(c)); saveNote(); });
+  $('#gp-ntext').oninput = () => saveNote();
   const famOf = () => (GRID_LAYOUTS.find((l) => l.id === layout) || {}).fam || 'mag';
   const paint = () => {
     urls.splice(0).forEach((u) => { try { URL.revokeObjectURL(u); } catch (e) { } });
@@ -337,6 +404,7 @@ route('/grid/:cardId/:key', (cardId, key) => {
         meta: Object.assign({ slot: 0, kind: 'collage' }, base),
         award: { key: 'grid|' + card.id + '|' + key, points: 20, label: '照片拼貼：' + place.zh, cardId: card.id },
       });
+      LS.set(nk, { chips: [], text: '' });
       $('#gp-msg').textContent = '已排進上傳清單，連上網路就會上傳到「' + today() + '／' + city.name + '｜' + place.folder + '」。';
       toast('已排進上傳清單');
       flush();
