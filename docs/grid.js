@@ -1,5 +1,5 @@
 'use strict';
-/* v3.11 — 九宮格照片：一次挑至多 9 張，點兩格對調位置，3 種拼貼版型。
+/* v3.17 — 照片拼貼：一次挑 2–12 張，點兩格對調位置，雜誌風／拼貼風／相冊風共 7 種版型。
    拼貼上只寫：地點（中文＋當地語言，粗體）、拍攝者與日期（一般體）。
    依賴 app.js：route / view / back / esc / $ / $$ / LS / S / DB / CARD / CITY / toast / today / shrinkPhoto / loadBitmap / saveBlob / flush / award / slotKey / gridTheme。 */
 
@@ -42,11 +42,21 @@ function placeOf(card) {
 
 /* 不在內容檔裡的額外「地點」（遺址博物館、住宿等），由 places.js 登記，照片上傳共用同一套九宮格 */
 const EXTRA_CARDS = {};
-const GRID_LAYOUTS = [
-  { id: 'classic', name: '紙本經典', sub: '米白底，3×3 整齊排列' },
-  { id: 'hero', name: '大圖雜誌', sub: '第 1 格放大，其餘 8 格圍繞' },
-  { id: 'film', name: '底片', sub: '深色底片條，3 排各 3 張' },
+const GRID_MAX = 12, GRID_MIN = 2;
+const GRID_FAMILIES = [
+  { id: 'mag', name: '雜誌風', layouts: [
+    { id: 'mag-cover', name: '封面大圖', sub: '第 1 張滿版當封面，其餘排在下方' },
+    { id: 'mag-split', name: '雙欄專題', sub: '左邊一張大圖，右邊小圖拼成一欄' } ] },
+  { id: 'col', name: '拼貼風', layouts: [
+    { id: 'col-rows', name: '整齊拼貼', sub: '依照片比例排成整齊的列' },
+    { id: 'col-mosaic', name: '馬賽克', sub: '大大小小的方塊緊密拼成一整塊' } ] },
+  { id: 'alb', name: '相冊風', layouts: [
+    { id: 'alb-polaroid', name: '拍立得', sub: '米色底，白框相片微微歪斜' },
+    { id: 'alb-paper', name: '紙本相簿', sub: '深色內頁，白邊相片貼上相角' },
+    { id: 'alb-film', name: '底片', sub: '深色底片條' } ] },
 ];
+const GRID_LAYOUTS = GRID_FAMILIES.reduce((a, f) => a.concat(f.layouts.map((l) => Object.assign({ fam: f.id }, l))), []);
+const GRID_OLD = { classic: 'col-rows', hero: 'mag-cover', film: 'alb-film' };
 const GRID_SERIF = '"Didot","Bodoni 72","Playfair Display","Noto Serif TC","Songti TC",Georgia,serif';
 const GRID_SANS = '"Helvetica Neue","Noto Sans TC","PingFang TC",Arial,sans-serif';
 
@@ -73,44 +83,128 @@ function gridCaption(g, x, y, maxW, ink, mute, place, who, date) {
   g.font = '400 34px ' + GRID_SANS; g.fillStyle = mute;
   g.fillText('拍攝：' + who + '　' + date.replace(/-/g, '.'), x, y + size + 58);
 }
-function gridDraw(cv, layout, imgs, place, who, date) {
-  const W = 1500;
-  if (layout === 'hero') {
-    const m = 70, gap = 14, cell = (W - m * 2 - gap * 3) / 4, big = cell * 2 + gap;
-    const gh = cell * 3 + gap * 2, H = m + gh + 60 + 170;
-    cv.width = W; cv.height = H;
-    const g = cv.getContext('2d');
-    g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, W, H);
-    const pos = [[0, 0, big], [2, 0, cell], [3, 0, cell], [2, 1, cell], [3, 1, cell], [0, 2, cell], [1, 2, cell], [2, 2, cell], [3, 2, cell]];
-    pos.forEach((p, i) => gridCover(g, imgs[i], m + p[0] * (cell + gap), m + p[1] * (cell + gap), p[2], p[2], i + 1, false));
-    g.fillStyle = '#C2410C'; g.fillRect(m, m + gh + 40, 120, 6);
-    gridCaption(g, m, m + gh + 70, W - m * 2, '#16150F', '#6C665A', place, who, date);
-  } else if (layout === 'film') {
-    const m = 90, gap = 20, band = 40, cell = (W - m * 2 - gap * 2) / 3, rowH = cell + band * 2;
-    const H = 60 + rowH * 3 + gap * 2 + 60 + 170;
-    cv.width = W; cv.height = H;
-    const g = cv.getContext('2d');
-    g.fillStyle = '#0E0D0C'; g.fillRect(0, 0, W, H);
-    for (let r = 0; r < 3; r++) {
-      const y = 60 + r * (rowH + gap);
+const gridAr = (img) => (img ? Math.min(1.8, Math.max(0.62, img.width / img.height)) : 1);
+/* 依比例排成幾列（每列填滿寬度），回傳每格方塊與總高度 */
+function gridRows(imgs, x, y, W, gap) {
+  const n = imgs.length, rows = n <= 3 ? 1 : n <= 8 ? 2 : 3;
+  const sizes = []; let left = n;
+  for (let r = 0; r < rows; r++) { const k = Math.ceil(left / (rows - r)); sizes.push(k); left -= k; }
+  const boxes = []; let idx = 0, cy = y;
+  sizes.forEach((k) => {
+    const row = imgs.slice(idx, idx + k), sum = row.reduce((s, im) => s + gridAr(im), 0);
+    const h = (W - gap * (k - 1)) / sum; let cx = x;
+    row.forEach((im, j) => { const w = gridAr(im) * h; boxes.push({ i: idx + j, x: cx, y: cy, w, h }); cx += w + gap; });
+    idx += k; cy += h + gap;
+  });
+  return { boxes, h: cy - gap - y };
+}
+/* 遞迴對切，大小隨張數分配 */
+function gridMosaic(ids, x, y, w, h, gap, out) {
+  if (!ids.length) return;
+  if (ids.length === 1) { out.push({ i: ids[0], x, y, w, h }); return; }
+  const a = Math.floor(ids.length / 2), A = ids.slice(0, a), B = ids.slice(a);
+  if (w >= h) { const w1 = (w - gap) * A.length / ids.length; gridMosaic(A, x, y, w1, h, gap, out); gridMosaic(B, x + w1 + gap, y, w - w1 - gap, h, gap, out); }
+  else { const h1 = (h - gap) * A.length / ids.length; gridMosaic(A, x, y, w, h1, gap, out); gridMosaic(B, x, y + h1 + gap, w, h - h1 - gap, gap, out); }
+}
+const gridIds = (n) => Array.from({ length: n }, (_, i) => i);
+function gridCanvas(cv, W, H, bg) {
+  cv.width = W; cv.height = H;
+  const g = cv.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, W, H); return g;
+}
+/* 每個版型：先算出高度，再畫。imgs 是依序排好的照片（沒有照片時用空格子示範） */
+const GRID_DRAW = {
+  'mag-cover'(cv, imgs, place, who, date) {
+    const W = 1500, n = imgs.length, heroH = 1000, M = 60, gap = 12;
+    const rest = imgs.slice(1), rr = rest.length ? gridRows(rest, M, heroH + 30, W - M * 2, gap) : { boxes: [], h: -30 };
+    const capY = heroH + 30 + rr.h + 60, H = capY + 40 + 170;
+    const g = gridCanvas(cv, W, H, '#FFFFFF');
+    gridCover(g, imgs[0], 0, 0, W, heroH, 1, false);
+    rr.boxes.forEach((b) => gridCover(g, rest[b.i], b.x, b.y, b.w, b.h, b.i + 2, false));
+    g.fillStyle = '#C2410C'; g.fillRect(M, capY, 120, 6);
+    gridCaption(g, M, capY + 30, W - M * 2, '#16150F', '#6C665A', place, who, date);
+  },
+  'mag-split'(cv, imgs, place, who, date) {
+    const W = 1500, M = 70, gap = 14, colH = 1150, n = imgs.length;
+    const leftW = n >= 8 ? 700 : 860, rx = M + leftW + gap, rw = W - M - rx;
+    const H = M + colH + 60 + 170;
+    const g = gridCanvas(cv, W, H, '#F6F3EC');
+    gridCover(g, imgs[0], M, M, leftW, colH, 1, false);
+    const boxes = []; gridMosaic(gridIds(n - 1), rx, M, rw, colH, gap, boxes);
+    boxes.forEach((b) => gridCover(g, imgs[b.i + 1], b.x, b.y, b.w, b.h, b.i + 2, false));
+    g.fillStyle = '#16150F'; g.fillRect(M, M + colH + 40, W - M * 2, 3);
+    gridCaption(g, M, M + colH + 70, W - M * 2, '#16150F', '#6C665A', place, who, date);
+  },
+  'col-rows'(cv, imgs, place, who, date) {
+    const W = 1500, M = 60, gap = 12, rr = gridRows(imgs, M, M, W - M * 2, gap);
+    const H = M + rr.h + 70 + 170;
+    const g = gridCanvas(cv, W, H, '#FFFFFF');
+    rr.boxes.forEach((b) => gridCover(g, imgs[b.i], b.x, b.y, b.w, b.h, b.i + 1, false));
+    g.fillStyle = '#16150F'; g.fillRect(M, M + rr.h + 40, W - M * 2, 3);
+    gridCaption(g, M, M + rr.h + 70, W - M * 2, '#16150F', '#6C665A', place, who, date);
+  },
+  'col-mosaic'(cv, imgs, place, who, date) {
+    const W = 1500, M = 60, gap = 12, S = W - M * 2, H = M + S + 70 + 170;
+    const g = gridCanvas(cv, W, H, '#F1EDE4');
+    const boxes = []; gridMosaic(gridIds(imgs.length), M, M, S, S, gap, boxes);
+    boxes.forEach((b) => gridCover(g, imgs[b.i], b.x, b.y, b.w, b.h, b.i + 1, false));
+    g.fillStyle = '#C2410C'; g.fillRect(M, M + S + 40, 120, 6);
+    gridCaption(g, M, M + S + 70, W - M * 2, '#16150F', '#6C665A', place, who, date);
+  },
+  'alb-polaroid'(cv, imgs, place, who, date) {
+    const W = 1500, M = 90, gap = 56, n = imgs.length, cols = (n <= 4 ? 2 : 3), rows = Math.ceil(n / cols);
+    const pw = (W - M * 2 - gap * (cols - 1)) / cols, side = 24, ph = pw + 72, ps = pw - side * 2;
+    const gh = rows * ph + (rows - 1) * gap, H = M + gh + 90 + 170;
+    const g = gridCanvas(cv, W, H, '#E6DCC8');
+    const rot = [-2.6, 1.8, -1.2, 2.8, -2, 1.2, -2.8, 2.2, -1.6, 1.6, -2.2, 2.6];
+    for (let i = 0; i < n; i++) {
+      const r = Math.floor(i / cols), c = i % cols, inRow = Math.min(cols, n - r * cols);
+      const rowW = inRow * pw + (inRow - 1) * gap, x0 = (W - rowW) / 2 + c * (pw + gap), y0 = M + r * (ph + gap);
+      g.save(); g.translate(x0 + pw / 2, y0 + ph / 2); g.rotate(rot[i % 12] * Math.PI / 180);
+      g.shadowColor = 'rgba(40,30,15,.35)'; g.shadowBlur = 22; g.shadowOffsetY = 8;
+      g.fillStyle = '#FBFAF6'; g.fillRect(-pw / 2, -ph / 2, pw, ph);
+      g.shadowColor = 'transparent';
+      gridCover(g, imgs[i], -pw / 2 + side, -ph / 2 + side, ps, ps, i + 1, false);
+      g.restore();
+    }
+    g.fillStyle = '#16150F'; g.fillRect(M, M + gh + 40, W - M * 2, 3);
+    gridCaption(g, M, M + gh + 70, W - M * 2, '#16150F', '#5E584B', place, who, date);
+  },
+  'alb-paper'(cv, imgs, place, who, date) {
+    const W = 1500, M = 90, gap = 44, n = imgs.length, cols = n <= 4 ? 2 : n <= 9 ? 3 : 4, rows = Math.ceil(n / cols);
+    const cw = (W - M * 2 - gap * (cols - 1)) / cols, ch = cw * 0.75, mat = 14;
+    const gh = rows * ch + (rows - 1) * gap, H = M + gh + 70 + 170;
+    const g = gridCanvas(cv, W, H, '#2A2622');
+    for (let i = 0; i < n; i++) {
+      const r = Math.floor(i / cols), c = i % cols, inRow = Math.min(cols, n - r * cols);
+      const rowW = inRow * cw + (inRow - 1) * gap, x = (W - rowW) / 2 + c * (cw + gap), y = M + r * (ch + gap);
+      g.fillStyle = '#F3EDE0'; g.fillRect(x, y, cw, ch);
+      gridCover(g, imgs[i], x + mat, y + mat, cw - mat * 2, ch - mat * 2, i + 1, true);
+      const k = Math.min(34, cw * 0.1); g.fillStyle = '#C9B98F';
+      [[x, y, 1, 1], [x + cw, y, -1, 1], [x, y + ch, 1, -1], [x + cw, y + ch, -1, -1]].forEach(([px, py, sx, sy]) => {
+        g.beginPath(); g.moveTo(px, py); g.lineTo(px + sx * k, py); g.lineTo(px, py + sy * k); g.closePath(); g.fill();
+      });
+    }
+    g.fillStyle = '#C9B98F'; g.fillRect(M, M + gh + 40, 120, 6);
+    gridCaption(g, M, M + gh + 70, W - M * 2, '#F3EDE0', '#B5AC9A', place, who, date);
+  },
+  'alb-film'(cv, imgs, place, who, date) {
+    const W = 1500, n = imgs.length, per = n === 1 ? 1 : n === 2 ? 2 : n === 3 ? 3 : n === 4 ? 2 : n <= 9 ? 3 : 4, rows = Math.ceil(n / per);
+    const m = 90, gap = 20, band = 40, cell = (W - m * 2 - gap * (per - 1)) / per, rowH = cell + band * 2;
+    const H = 60 + rowH * rows + gap * (rows - 1) + 60 + 170;
+    const g = gridCanvas(cv, W, H, '#0E0D0C');
+    for (let r = 0; r < rows; r++) {
+      const y = 60 + r * (rowH + gap), inRow = Math.min(per, n - r * per);
       g.fillStyle = '#1D1B19'; g.fillRect(40, y, W - 80, rowH);
       g.fillStyle = '#0E0D0C';
-      for (let x = 60; x < W - 70; x += 54) {
-        g.fillRect(x, y + 9, 26, 22);
-        g.fillRect(x, y + rowH - 31, 26, 22);
-      }
-      for (let c = 0; c < 3; c++) gridCover(g, imgs[r * 3 + c], m + c * (cell + gap), y + band, cell, cell, r * 3 + c + 1, true);
+      for (let x = 60; x < W - 70; x += 54) { g.fillRect(x, y + 9, 26, 22); g.fillRect(x, y + rowH - 31, 26, 22); }
+      const rowW = inRow * cell + (inRow - 1) * gap;
+      for (let c = 0; c < inRow; c++) gridCover(g, imgs[r * per + c], (W - rowW) / 2 + c * (cell + gap), y + band, cell, cell, r * per + c + 1, true);
     }
-    gridCaption(g, 90, 60 + rowH * 3 + gap * 2 + 50, W - 180, '#F3EDE0', '#B5AC9A', place, who, date);
-  } else {
-    const m = 70, gap = 14, cell = (W - m * 2 - gap * 2) / 3, gh = cell * 3 + gap * 2, H = m + gh + 60 + 170;
-    cv.width = W; cv.height = H;
-    const g = cv.getContext('2d');
-    g.fillStyle = '#F1EDE4'; g.fillRect(0, 0, W, H);
-    for (let i = 0; i < 9; i++) gridCover(g, imgs[i], m + (i % 3) * (cell + gap), m + Math.floor(i / 3) * (cell + gap), cell, cell, i + 1, false);
-    g.fillStyle = '#16150F'; g.fillRect(m, m + gh + 40, W - m * 2, 3);
-    gridCaption(g, m, m + gh + 70, W - m * 2, '#16150F', '#6C665A', place, who, date);
-  }
+    gridCaption(g, 90, 60 + rowH * rows + gap * (rows - 1) + 50, W - 180, '#F3EDE0', '#B5AC9A', place, who, date);
+  },
+};
+function gridDraw(cv, layout, imgs, place, who, date) {
+  (GRID_DRAW[layout] || GRID_DRAW['col-rows'])(cv, imgs, place, who, date);
   return cv;
 }
 
@@ -120,18 +214,20 @@ route('/grid/:cardId/:key', (cardId, key) => {
   if (!theme) { location.hash = '#/'; return; }
   const place = placeOf(card);
   const city = CITY[card.city] || { name: '' };
-  let layout = LS.get('gridlayout', 'classic');
-  if (!GRID_LAYOUTS.some((l) => l.id === layout)) layout = 'classic';
-  const blobs = Array(9).fill(null);
+  let layout = LS.get('gridlayout', 'mag-cover');
+  if (GRID_OLD[layout]) layout = GRID_OLD[layout];
+  if (!GRID_LAYOUTS.some((l) => l.id === layout)) layout = 'mag-cover';
+  const blobs = Array(GRID_MAX).fill(null);
   const urls = [];
   const bmps = new WeakMap();
   let sel = -1, busy = false;
   const isP = key === 'P';
-  view(`${back(card.back || ('#/card/' + card.id), '回去')}<h1>${isP ? '上傳照片' : '九宮格：' + esc(theme.title)}</h1>
-    <p class="sub"><b>${esc(place.zh)}</b>${place.local ? '　' + esc(place.local) : ''}。${isP ? '一次最多挑 9 張，再排每一格要放哪一張。' : esc(theme.desc)}</p>
-    <label class="btn block gp-pick">選照片（一次最多 9 張）<input type="file" id="gp-files" accept="image/*" multiple></label>
+  view(`${back(card.back || ('#/card/' + card.id), '回去')}<h1>${isP ? '上傳照片' : '照片拼貼：' + esc(theme.title)}</h1>
+    <p class="sub"><b>${esc(place.zh)}</b>${place.local ? '　' + esc(place.local) : ''}。${isP ? '一次挑 2 到 12 張，再選版型、調整順序。' : esc(theme.desc)}</p>
+    <label class="btn block gp-pick">選照片（2–12 張）<input type="file" id="gp-files" accept="image/*" multiple></label>
     <div class="slots" id="slots"></div>
     <p class="sub" id="gp-hint" style="margin:8px 0"></p>
+    <div class="flt-tabs" id="gp-fam"></div>
     <div class="flt-tabs" id="gp-tabs"></div>
     <p class="sub" id="gp-lsub" style="margin:0 0 6px"></p>
     <div class="flt-preview"><canvas id="gp-canvas" aria-label="拼貼預覽"></canvas></div>
@@ -154,24 +250,28 @@ route('/grid/:cardId/:key', (cardId, key) => {
     drawing = true;
     try {
       const imgs = [];
-      for (let i = 0; i < 9; i++) imgs.push(await bitmapOf(blobs[i]));
+      for (const b of blobs) if (b) imgs.push(await bitmapOf(b));
+      while (imgs.length < GRID_MIN) imgs.push(null);   // 還沒選照片時，用空格示範版型
       gridDraw(cv, layout, imgs, place, S.player, today());
     } catch (e) { /* 預覽失敗時，上傳仍可進行 */ }
     drawing = false;
     if (again) { again = false; redraw(); }
   };
+  const famOf = () => (GRID_LAYOUTS.find((l) => l.id === layout) || {}).fam || 'mag';
   const paint = () => {
     urls.splice(0).forEach((u) => { try { URL.revokeObjectURL(u); } catch (e) { } });
     const box = $('#slots'); if (!box) return;
     box.innerHTML = blobs.map((b, i) => {
-      if (b) { const u = URL.createObjectURL(b); urls.push(u); return `<div class="slot filled${sel === i ? ' sel' : ''}" data-i="${i}" role="button" tabindex="0" aria-label="第 ${i + 1} 格，點一下選取"><img src="${u}" alt=""><i class="gp-num">${i + 1}</i><button type="button" class="gp-rm" data-rm="${i}" aria-label="移除第 ${i + 1} 格">✕</button></div>`; }
+      if (b) { const u = URL.createObjectURL(b); urls.push(u); return `<div class="slot filled${sel === i ? ' sel' : ''}" data-i="${i}" role="button" tabindex="0" aria-label="第 ${i + 1} 格，點一下選取"><img src="${u}" alt=""><i class="gp-num">${i + 1}</i><button type="button" class="gp-rm" data-rm="${i}" aria-label="移除第 ${i + 1} 張">✕</button></div>`; }
       return `<div class="slot${sel === i ? ' sel' : ''}" data-i="${i}" role="button" tabindex="0" aria-label="第 ${i + 1} 格，空的">${i + 1}</div>`;
     }).join('');
     const n = filled();
-    $('#gp-hint').textContent = (sel >= 0 ? '已選第 ' + (sel + 1) + ' 格，再點另一格就會對調。' : '點一格，再點另一格，兩張照片就會對調位置。') + '　已放 ' + n + ' / 9 張。';
-    $('#gp-tabs').innerHTML = GRID_LAYOUTS.map((l) => `<button type="button" class="chip flt-tab${l.id === layout ? ' on' : ''}" data-lay="${l.id}">${esc(l.name)}</button>`).join('');
+    $('#gp-hint').textContent = (sel >= 0 ? '已選第 ' + (sel + 1) + ' 格，再點另一格就會對調。' : '點一格，再點另一格，兩張照片就會對調位置。') + '　已放 ' + n + ' / ' + GRID_MAX + ' 張' + (n < GRID_MIN ? '（至少要 ' + GRID_MIN + ' 張）' : '') + '。';
+    const fam = famOf();
+    $('#gp-fam').innerHTML = GRID_FAMILIES.map((f) => `<button type="button" class="chip flt-tab${f.id === fam ? ' on' : ''}" data-fam="${f.id}">${esc(f.name)}</button>`).join('');
+    $('#gp-tabs').innerHTML = GRID_FAMILIES.find((f) => f.id === fam).layouts.map((l) => `<button type="button" class="chip flt-tab${l.id === layout ? ' on' : ''}" data-lay="${l.id}">${esc(l.name)}</button>`).join('');
     $('#gp-lsub').textContent = (GRID_LAYOUTS.find((l) => l.id === layout) || {}).sub || '';
-    $('#gp-up').disabled = n < 1 || busy;
+    $('#gp-up').disabled = n < GRID_MIN || busy;
     $$('.slot', box).forEach((el) => {
       const i = Number(el.dataset.i);
       el.onclick = async (ev) => {
@@ -188,10 +288,11 @@ route('/grid/:cardId/:key', (cardId, key) => {
       const i = Number(b.dataset.rm); blobs[i] = null; sel = -1;
       await DB.del(slotKey(cardId, key, i)); paint(); redraw();
     });
+    $$('[data-fam]').forEach((b) => b.onclick = () => { layout = GRID_FAMILIES.find((f) => f.id === b.dataset.fam).layouts[0].id; LS.set('gridlayout', layout); paint(); redraw(); });
     $$('[data-lay]').forEach((b) => b.onclick = () => { layout = b.dataset.lay; LS.set('gridlayout', layout); paint(); redraw(); });
   };
   (async () => {
-    for (let i = 0; i < 9; i++) blobs[i] = (await DB.get(slotKey(cardId, key, i)).catch(() => null)) || null;
+    for (let i = 0; i < GRID_MAX; i++) blobs[i] = (await DB.get(slotKey(cardId, key, i)).catch(() => null)) || null;
     paint(); redraw();
   })();
 
@@ -200,7 +301,7 @@ route('/grid/:cardId/:key', (cardId, key) => {
     if (!files.length) return;
     const empty = []; blobs.forEach((b, i) => { if (!b) empty.push(i); });
     const use = files.slice(0, empty.length);
-    if (!empty.length) toast('9 格都放滿了，先移除一張再選');
+    if (!empty.length) toast(GRID_MAX + ' 格都放滿了，先移除一張再選');
     else if (files.length > empty.length) toast('只剩 ' + empty.length + ' 格，多的 ' + (files.length - empty.length) + ' 張沒放進去');
     for (let k = 0; k < use.length; k++) {
       const out = await shrinkPhoto(use[k]);
@@ -218,7 +319,7 @@ route('/grid/:cardId/:key', (cardId, key) => {
     saveBlob(out, place.zh + '-' + today() + '.jpg');
   };
   $('#gp-up').onclick = async () => {
-    if (!filled()) { toast('先選照片'); return; }
+    if (filled() < GRID_MIN) { toast('至少要選 ' + GRID_MIN + ' 張'); return; }
     if (!S.server.url) { toast('請先到「我的」連上家庭雲端，或先按「存到手機」'); return; }
     busy = true; paint();
     try {
@@ -227,14 +328,14 @@ route('/grid/:cardId/:key', (cardId, key) => {
       await DB.put(slotKey(cardId, key, 'collage'), out);
       const base = { player: S.player, cardId: card.id, cardTitle: place.folder, city: city.name, theme: theme.title, date: today() };
       const ts = Date.now();
-      for (let i = 0; i < 9; i++) {
+      for (let i = 0; i < GRID_MAX; i++) {
         if (!blobs[i]) continue;
         await DB.qPut({ id: 'p:' + slotKey(cardId, key, i) + ':' + ts, type: 'photo', ts: ts + i, key: slotKey(cardId, key, i), meta: Object.assign({ slot: i + 1, kind: 'original' }, base) });
       }
       await DB.qPut({
-        id: 'p:' + slotKey(cardId, key, 'collage') + ':' + ts, type: 'photo', ts: ts + 9, key: slotKey(cardId, key, 'collage'),
+        id: 'p:' + slotKey(cardId, key, 'collage') + ':' + ts, type: 'photo', ts: ts + GRID_MAX, key: slotKey(cardId, key, 'collage'),
         meta: Object.assign({ slot: 0, kind: 'collage' }, base),
-        award: { key: 'grid|' + card.id + '|' + key, points: 20, label: '九宮格：' + place.zh, cardId: card.id },
+        award: { key: 'grid|' + card.id + '|' + key, points: 20, label: '照片拼貼：' + place.zh, cardId: card.id },
       });
       $('#gp-msg').textContent = '已排進上傳清單，連上網路就會上傳到「' + today() + '／' + city.name + '｜' + place.folder + '」。';
       toast('已排進上傳清單');

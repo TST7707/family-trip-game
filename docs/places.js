@@ -76,7 +76,7 @@ function stayShortName(i) {
 function registerStay(i) {
   const id = 'stay' + i;
   if (!EXTRA_CARDS[id]) {
-    EXTRA_CARDS[id] = { id, title: '住宿：' + stayShortName(i), city: (STAY_DATES[i] || {}).city || 'barcelona', type: 'spot', themes: [], back: '#/stay/' + i + '/in' };
+    EXTRA_CARDS[id] = { id, title: '住宿：' + stayShortName(i), city: (STAY_DATES[i] || {}).city || 'barcelona', type: 'spot', themes: [], back: '#/stays' };
     PLACE[id] = ['住宿', stayShortName(i)];
   }
   return EXTRA_CARDS[id];
@@ -282,9 +282,31 @@ function showStayPrompt(it) {
 }
 function stayPromptTick() {
   if (!S.player || document.getElementById('streak-modal') || document.getElementById('install-sheet') || document.getElementById('stay-modal')) return;
-  if ((location.hash || '').startsWith('#/onboard') || (location.hash || '').startsWith('#/stay/')) return;
+  if ((location.hash || '').startsWith('#/onboard') || /^#\/(stay\/|stays|grid\/)/.test(location.hash || '')) return;
   const it = nextStayPrompt();
   if (it) showStayPrompt(it);
 }
 setInterval(stayPromptTick, 6000);
 window.addEventListener('hashchange', () => setTimeout(stayPromptTick, 1500));
+
+
+/* ---------- 住宿專頁（/stays）：隨時挑一個住宿點上傳照片，或補入住／退房記錄 ---------- */
+route('/stays', () => {
+  const t = today();
+  const rows = STAY_DATES.map((d, i) => {
+    registerStay(i);
+    const now = t >= d.in && t <= d.out, soon = t < d.in;
+    const tag = now ? '<span class="chip plan">現在住這裡</span>' : soon ? '' : '<span class="chip">已退房</span>';
+    return `<div class="card stay-card${now ? ' now' : ''}">
+      <div class="row" style="justify-content:space-between;align-items:center"><span class="stay-date">${esc(fmtDate(d.in))} → ${esc(fmtDate(d.out))}</span>${tag}</div>
+      <h3 style="margin:6px 0 10px">${esc(stayShortName(i))}</h3>
+      <a class="btn block" href="#/grid/stay${i}/P">📷 上傳這裡的照片</a>
+      <div class="row" style="margin-top:8px"><a class="btn small ghost" href="#/stay/${i}/in">入住第一印象</a><a class="btn small ghost" href="#/stay/${i}/out">退房總評</a></div>
+    </div>`;
+  }).join('');
+  view(`${back('#/trip', '每日行程')}
+    <div class="kicker">STAYS</div><h1>🏨 住宿專頁</h1>
+    <p class="sub">想到就上傳，不用等提醒。選一個住宿點，照片會存到雲端的「上傳日期／城市｜住宿」資料夾，之後做旅遊手冊直接用。</p>
+    <div class="stack">${rows}</div>`);
+  return 'home';
+});

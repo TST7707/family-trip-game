@@ -1,6 +1,6 @@
 ﻿'use strict';
 /* 家族輕旅行 — single-page app. Content comes from content.json (generated from the script). */
-const APP_VERSION = '3.16';
+const APP_VERSION = '3.17';
 const TRIP_START = '2026-12-09';
 const TRIP_END = '2027-01-06';
 
@@ -452,6 +452,7 @@ function view(html) {
       <a class="chip" href="#/airports" style="font-weight:700">✈️ 機場好好玩</a>
       <a class="chip" href="#/pokedex" style="font-weight:700">🏆 蒐集圖鑑</a>
       <a class="chip" href="#/money" style="font-weight:700">💰 記帳</a>
+      <a class="chip" href="#/stays" style="font-weight:700">🏨 住宿照片</a>
     </div>
     <a class="btn small ghost" href="itinerario.html" target="_blank" style="min-height:36px;font-size:13px;padding:0 10px;border-color:var(--primary);color:var(--primary)">🇪🇸 西文行程（同事專用）</a>
   </div>`;
@@ -2255,7 +2256,7 @@ route('/card/:id', async (id) => {
       <details class="read" open><summary>今天的故事 <span class="sub">點一下收起來</span></summary><div class="inner reading">
       ${card.sections.map((s) => `<p><span class="section-label">${esc(s.label)}</span><br>${s.html}</p>`).join('')}</div></details>`;
     if (card.themes.length) {
-      html += `<h2>今日九宮格</h2><p class="sub">每人挑一個主題，家人之間盡量不要撞題。拍滿 9 張就能一鍵拼貼、一鍵上傳。</p>
+      html += `<h2>今日九宮格</h2><p class="sub">每人挑一個主題，家人之間盡量不要撞題。挑 2 到 12 張就能一鍵拼貼、一鍵上傳。</p>
         <div class="themes">${card.themes.map((t) => `<a class="theme-btn" href="#/grid/${card.id}/${t.key}"><b>${t.key}. ${esc(t.title)}</b><span>${esc(t.desc)}</span></a>`).join('')}</div>`;
     }
     html += quizHtml(card, 'b', '加分題');
@@ -2460,7 +2461,7 @@ route('/card/:id', async (id) => {
 /* ---------- nine-grid ---------- */
 /* v3.7：每張城市卡、景點卡都有兩組固定九宮格：風景精選、家人合照。雲端資料夾：上傳日期 / 城市｜卡片名稱 / 主題名稱 */
 const PHOTO_SETS = [
-  { key: 'P', title: '九宮格照片', icon: '📷', desc: '一次最多挑 9 張，再排每一格，拼貼並上傳。' },
+  { key: 'P', title: '九宮格照片', icon: '📷', desc: '一次挑 2 到 12 張，選雜誌風、拼貼風或相冊風版型，拼貼並上傳。' },
 ];
 function photoSetsHtml(card) {
   const t = PHOTO_SETS[0];
@@ -6812,7 +6813,7 @@ route('/help', () => {
     <div class="card"><h3>行前閱讀</h3><p>每個景點在參觀前兩天會開放一篇行前閱讀，大約 5 分鐘，讀完會更知道要看什麼。</p></div>
     <div class="card"><h3>小書架</h3><p>每座城市的頁面都有一個「也許出發前你會想看看」書架。點書背看介紹，勾了「我想看」的作品會在書架上發亮，也會收進「我的書單」。</p></div>
     <div class="card"><h3>郵輪靠港</h3><p>首頁的「郵輪靠港：我想去哪裡」可以選每個港口想去的地方，也看得到家人選了什麼。</p></div>
-    <div class="card"><h3>九宮格與照片小挑戰</h3><p>拍滿 9 張就能一鍵拼貼。照片小挑戰要拍照上傳，上傳成功才加分。</p></div>
+    <div class="card"><h3>九宮格與照片小挑戰</h3><p>挑 2 到 12 張就能一鍵拼貼。照片小挑戰要拍照上傳，上傳成功才加分。</p></div>
     <div class="card"><h3>留言</h3><p>在「排行」看大家的九宮格，留一句評語就 +5 分，每張照片只能留一次。</p></div>
     <div class="card"><h3>計分</h3><p>初階題 10 分、挑戰題 20 分、長題 30 分、現場驗證 20 分、加分題 15 分、現場小挑戰 30 分、九宮格 20 分、留言 5 分、小遊戲 5–30 分。每題只能答一次。</p></div>
     <div class="card"><h3>沒有網路的時候</h3><p>題目、拍照、拼貼都能照常玩。上傳和分數會先存在手機，連上網路再自動補傳。</p></div>`);
@@ -7524,7 +7525,7 @@ route('/trip', () => {
       <div class="row" style="margin-top:10px"><a class="btn small ghost" href="${esc(mapUrl(x.q))}" target="_blank" rel="noopener">地圖</a>
       ${x.tel ? `<a class="btn small ghost" href="tel:${esc(x.tel.replace(/\s/g, ''))}">打電話</a>` : ''}
       ${x.link ? `<a class="btn small ghost" href="${esc(x.link)}" target="_blank" rel="noopener">房間介紹</a>` : ''}
-      <a class="btn small ghost" href="#/stay/${si}/in">入住記錄</a><a class="btn small ghost" href="#/stay/${si}/out">退房記錄</a></div>
+      <a class="btn small" href="#/grid/stay${si}/P">📷 上傳這裡的照片</a><a class="btn small ghost" href="#/stay/${si}/in">入住記錄</a><a class="btn small ghost" href="#/stay/${si}/out">退房記錄</a></div>
     </div></details>`).join('');
   const rows = dates.map((date) => {
     const items = PLAN[date] || [];
@@ -7546,7 +7547,8 @@ route('/trip', () => {
   }).join('');
   view(`${back('#/', '首頁')}<h1>每日行程</h1>
     <div class="card"><b>博物館免費小撇步：</b>1/2 週六 14:00 後國立考古博物館免費、18:00–20:00 普拉多美術館免費；1/4 週一提森博物館 12:00–16:00 常設展免費；托雷多排在 1/3 週日（主教座堂 14:00 後才開）。</div>
-    <h2>住宿</h2><div class="stays">${stays}</div>
+    <h2>住宿</h2><a class="card pcompare-banner" href="#/stays"><div class="pcompare-icon">🏨</div><div class="pcompare-text"><b>住宿專頁：隨時上傳照片、入住退房記錄</b><span>選一個住宿點，不用等每天跳出來問</span></div><span class="btn small">打開</span></a>
+    <div class="stays">${stays}</div>
     <div class="card docs-card"><b>訂房確認單</b><p class="sub" style="margin:4px 0 8px">確認單放在家庭雲端，只有家人打得開。打開過一次就會存在手機裡，沒網路也看得到。</p>
       <div id="docs">${docsCachedHtml()}</div><button class="btn small" type="button" id="docs-load">讀取確認單</button></div>
     <a class="btn ghost block" href="#/transport" style="margin:12px 0">🚕 交通總表（已訂／還沒訂）</a>

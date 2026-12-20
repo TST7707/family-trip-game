@@ -886,3 +886,4 @@ p,.sub,.tcard-note,.hub-s,.bcn-desc,.dex-mini-txt span{text-wrap:pretty;overflow
 .star-row{display:inline-flex;gap:2px}
 .star{border:0;background:transparent;font-size:32px;line-height:1;padding:2px 4px;color:var(--line-strong);cursor:pointer;min-width:40px;min-height:40px}
 .star.on{color:#E39B2D}
+.stay-card.now{border-color:var(--primary)}
