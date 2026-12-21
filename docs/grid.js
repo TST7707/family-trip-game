@@ -49,6 +49,7 @@ const GRID_FAMILIES = [
     { id: 'mag-cover', name: '封面大圖', sub: '第 1 張滿版當封面，其餘排在下方' },
     { id: 'mag-split', name: '雙欄專題', sub: '左邊一張大圖，右邊小圖拼成一欄' },
     { id: 'mag-gallery', name: '畫廊白', sub: '大量留白，每張照片像掛在牆上' },
+    { id: 'mag-textfirst', name: '文字在上', sub: '先讀日記文字，下面再接照片' },
     { id: 'mag-dark', name: '夜色封面', sub: '黑底大圖封面，字是白色' } ] },
   { id: 'col', name: '拼貼風', layouts: [
     { id: 'col-rows', name: '整齊拼貼', sub: '依照片比例排成整齊的列' },
@@ -239,6 +240,14 @@ const GRID_DRAW = {
       for (let c = 0; c < inRow; c++) gridCover(g, imgs[r * per + c], (W - rowW) / 2 + c * (cell + gap), y + band, cell, cell, r * per + c + 1, true);
     }
     gridCaption(g, 90, 60 + rowH * rows + gap * (rows - 1) + 50, W - 180, '#F3EDE0', '#B5AC9A', place, who, date);
+  },
+  'mag-textfirst'(cv, imgs, place, who, date) {
+    const W = 1500, M = 80, gap = 12, capH = 170 + gridExtra() + 40;
+    const rr = gridRows(imgs, M, M + capH, W - M * 2, gap), H = M + capH + rr.h + M;
+    const g = gridCanvas(cv, W, H, '#FFFDF7');
+    g.fillStyle = '#C2410C'; g.fillRect(M, M - 20, 120, 6);
+    gridCaption(g, M, M + 10, W - M * 2, '#16150F', '#7A7260', place, who, date);
+    rr.boxes.forEach((b) => gridCover(g, imgs[b.i], b.x, b.y, b.w, b.h, b.i + 1, false));
   },
   'mag-dark'(cv, imgs, place, who, date) {
     const W = 1500, heroH = 960, M = 50, gap = 8;
@@ -545,7 +554,7 @@ route('/grid/:cardId/:key', (cardId, key) => {
       await DB.qPut({
         id: 'p:' + slotKey(cardId, key, 'collage') + ':' + ts, type: 'photo', ts: ts + GRID_MAX, key: slotKey(cardId, key, 'collage'),
         meta: Object.assign({ slot: 0, kind: 'collage' }, base),
-        award: { key: 'grid|' + card.id + '|' + key, points: D ? 15 : 20, label: (D ? '日記本：' : '照片拼貼：') + place.zh, cardId: card.id },
+        award: { key: 'grid|' + card.id + '|' + key, points: 20, label: (D ? '日記本：' : '照片拼貼：') + place.zh, cardId: card.id },
       });
       if (D) diaryClaim(); else LS.set(nk, { chips: [], text: '' });
       $('#gp-msg').textContent = '已排進上傳清單，連上網路就會上傳到「' + dateOf + '／' + city.name + '｜' + place.folder + '」。';

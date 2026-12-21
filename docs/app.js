@@ -1,6 +1,6 @@
 ﻿'use strict';
 /* 家族輕旅行 — single-page app. Content comes from content.json (generated from the script). */
-const APP_VERSION = '3.20';
+const APP_VERSION = '3.21';
 const TRIP_START = '2026-12-09';
 const TRIP_END = '2027-01-06';
 
@@ -3388,7 +3388,7 @@ route('/wall', () => {
   };
   const paintPics = (collages) => {
     $('#pics').innerHTML = collages.map((p) => `<figure><img loading="lazy" data-id="${esc(p.fileId)}" src="https://drive.google.com/thumbnail?id=${encodeURIComponent(p.fileId)}&sz=w800" alt="${esc(p.player)}的九宮格：${esc(p.theme)}">
-        <figcaption><b>${esc(p.player)}</b>・${esc(p.theme)}<br><span class="sub">${esc(p.city)}・${esc(fmtDate(p.date))}</span></figcaption>
+        <figcaption><b>${esc(p.player)}</b>・${/^日記本/.test(p.theme || '') ? esc(p.cardTitle) + '・' : ''}${esc(p.theme)}<br><span class="sub">${esc(p.city)}・${esc(fmtDate(p.date))}</span></figcaption>
         <div class="cmts" data-f="${esc(p.fileId)}"></div></figure>`).join('') || '<p class="sub">還沒有人上傳九宮格。</p>';
     $$('#pics img').forEach((img) => img.onerror = async () => {
       img.onerror = null;
