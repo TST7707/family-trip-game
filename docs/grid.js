@@ -37,7 +37,8 @@ function placeOf(card) {
   const p = PLACE[card.id];
   const zh = p ? p[0] : String(card.title || '').replace(/（.*?）/g, '').trim();
   const local = p ? p[1] : '';
-  return { zh, local, city: city.name, folder: zh === city.name ? '城市' : zh };
+  const cn = card.cityName || city.name;
+  return { zh, local, city: cn, folder: zh === cn ? '城市' : zh };
 }
 
 /* 不在內容檔裡的額外「地點」（遺址博物館、住宿等），由 places.js 登記，照片上傳共用同一套九宮格 */
@@ -46,14 +47,19 @@ const GRID_MAX = 12, GRID_MIN = 2;
 const GRID_FAMILIES = [
   { id: 'mag', name: '雜誌風', layouts: [
     { id: 'mag-cover', name: '封面大圖', sub: '第 1 張滿版當封面，其餘排在下方' },
-    { id: 'mag-split', name: '雙欄專題', sub: '左邊一張大圖，右邊小圖拼成一欄' } ] },
+    { id: 'mag-split', name: '雙欄專題', sub: '左邊一張大圖，右邊小圖拼成一欄' },
+    { id: 'mag-gallery', name: '畫廊白', sub: '大量留白，每張照片像掛在牆上' },
+    { id: 'mag-dark', name: '夜色封面', sub: '黑底大圖封面，字是白色' } ] },
   { id: 'col', name: '拼貼風', layouts: [
     { id: 'col-rows', name: '整齊拼貼', sub: '依照片比例排成整齊的列' },
-    { id: 'col-mosaic', name: '馬賽克', sub: '大大小小的方塊緊密拼成一整塊' } ] },
+    { id: 'col-mosaic', name: '馬賽克', sub: '大大小小的方塊緊密拼成一整塊' },
+    { id: 'col-grid', name: '方格', sub: '每張都裁成正方形，整整齊齊' } ] },
   { id: 'alb', name: '相冊風', layouts: [
     { id: 'alb-polaroid', name: '拍立得', sub: '米色底，白框相片微微歪斜' },
     { id: 'alb-paper', name: '紙本相簿', sub: '深色內頁，白邊相片貼上相角' },
-    { id: 'alb-film', name: '底片', sub: '深色底片條' } ] },
+    { id: 'alb-film', name: '底片', sub: '深色底片條' },
+    { id: 'alb-scrap', name: '剪貼簿', sub: '牛皮紙底，貼上紙膠帶，文字寫在橫線紙上' },
+    { id: 'alb-postcard', name: '明信片', sub: '航空信邊框，右上角貼郵票' } ] },
 ];
 const GRID_LAYOUTS = GRID_FAMILIES.reduce((a, f) => a.concat(f.layouts.map((l) => Object.assign({ fam: f.id }, l))), []);
 const GRID_OLD = { classic: 'col-rows', hero: 'mag-cover', film: 'alb-film' };
@@ -72,24 +78,33 @@ function gridCover(g, img, x, y, w, h, n, dark) {
   g.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, x, y, w, h);
   g.restore();
 }
-/* 心情小語：用家人挑的句式和自己寫的字，印在拼貼最下方（沒選就不印） */
-let GRID_NOTE = '';
-function gridNoteLines(g) {
-  if (!GRID_NOTE) return [];
-  g.font = '400 40px ' + GRID_SANS;
-  const out = [];
-  Array.from('「' + GRID_NOTE + '」').forEach((ch) => {
-    const cur = out.length ? out[out.length - 1] : '';
-    if (!out.length || g.measureText(cur + ch).width > 1300) out.push(ch); else out[out.length - 1] = cur + ch;
+/* 文字區塊：心情小語或日記本的段落，印在拼貼最下方（沒有就不印）。每個區塊 {h: 小標題, t: 內文} */
+let GRID_BODY = [];
+function gridBodyOps(g) {
+  const ops = []; let y = 0;
+  GRID_BODY.forEach((b) => {
+    const t = String(b.t || '').trim(), h = String(b.h || '').trim();
+    if (!t && !h) return;
+    if (h) { y += 46; ops.push({ k: 'h', t: h, y }); y += 6; }
+    g.font = '400 38px ' + GRID_SANS;
+    let cur = '';
+    const lines = [];
+    String(t).split('\n').forEach((para) => {
+      cur = '';
+      Array.from(para).forEach((ch) => { if (g.measureText(cur + ch).width > 1320) { lines.push(cur); cur = ch; } else cur += ch; });
+      lines.push(cur);
+    });
+    lines.forEach((ln) => { y += 54; ops.push({ k: 't', t: ln, y }); });
+    y += 18;
   });
-  return out;
+  return { ops, h: y };
 }
 function gridExtra() {
-  if (!GRID_NOTE) return 0;
-  const g = document.createElement('canvas').getContext('2d');
-  return 28 + gridNoteLines(g).length * 58;
+  if (!GRID_BODY.length) return 0;
+  const o = gridBodyOps(document.createElement('canvas').getContext('2d'));
+  return o.ops.length ? 30 + o.h : 0;
 }
-/* 說明文字：第一行地點（粗體：中文＋當地語言），第二行拍攝者與日期（一般體），第三段起是心情小語 */
+/* 說明文字：第一行地點（粗體：中文＋當地語言），第二行拍攝者與日期（一般體），再來是文字區塊 */
 function gridCaption(g, x, y, maxW, ink, mute, place, who, date) {
   const line1 = place.local ? place.zh + '　' + place.local : place.zh;
   let size = 56;
@@ -99,11 +114,12 @@ function gridCaption(g, x, y, maxW, ink, mute, place, who, date) {
   g.fillStyle = ink; g.fillText(line1, x, y + size);
   g.font = '400 34px ' + GRID_SANS; g.fillStyle = mute;
   g.fillText('拍攝：' + who + '　' + date.replace(/-/g, '.'), x, y + size + 58);
-  const lines = gridNoteLines(g);
-  if (lines.length) {
-    g.font = '400 40px ' + GRID_SANS; g.fillStyle = ink;
-    lines.forEach((ln, k) => g.fillText(ln, x, y + size + 58 + 28 + 40 + k * 58));
-  }
+  const o = gridBodyOps(g), base = y + size + 58 + 30;
+  o.ops.forEach((op) => {
+    if (op.k === 'h') { g.font = '700 30px ' + GRID_SANS; g.fillStyle = mute; }
+    else { g.font = '400 38px ' + GRID_SANS; g.fillStyle = ink; }
+    g.fillText(op.t, x, base + op.y);
+  });
 }
 const gridAr = (img) => (img ? Math.min(1.8, Math.max(0.62, img.width / img.height)) : 1);
 /* 依比例排成幾列（每列填滿寬度），回傳每格方塊與總高度 */
@@ -224,9 +240,85 @@ const GRID_DRAW = {
     }
     gridCaption(g, 90, 60 + rowH * rows + gap * (rows - 1) + 50, W - 180, '#F3EDE0', '#B5AC9A', place, who, date);
   },
+  'mag-dark'(cv, imgs, place, who, date) {
+    const W = 1500, heroH = 960, M = 50, gap = 8;
+    const rest = imgs.slice(1), rr = rest.length ? gridRows(rest, M, heroH + 40, W - M * 2, gap) : { boxes: [], h: -40 };
+    const capY = heroH + 40 + rr.h + 70, H = capY + 40 + 170 + gridExtra();
+    const g = gridCanvas(cv, W, H, '#0F0F10');
+    gridCover(g, imgs[0], 0, 0, W, heroH, 1, true);
+    rest.length && rr.boxes.forEach((b) => gridCover(g, rest[b.i], b.x, b.y, b.w, b.h, b.i + 2, true));
+    g.fillStyle = '#E3A247'; g.fillRect(M + 10, capY, 120, 6);
+    gridCaption(g, M + 10, capY + 30, W - M * 2 - 20, '#F4F1EA', '#A39D90', place, who, date);
+  },
+  'mag-gallery'(cv, imgs, place, who, date) {
+    const W = 1500, M = 90, gap = 40, rr = gridRows(imgs, M, M, W - M * 2, gap);
+    const H = M + rr.h + 90 + 170 + gridExtra();
+    const g = gridCanvas(cv, W, H, '#FAFAF7');
+    rr.boxes.forEach((b) => {
+      gridCover(g, imgs[b.i], b.x, b.y, b.w, b.h, b.i + 1, false);
+      g.strokeStyle = '#CFCBC0'; g.lineWidth = 2; g.strokeRect(b.x - 1, b.y - 1, b.w + 2, b.h + 2);
+    });
+    g.fillStyle = '#16150F'; g.fillRect(M, M + rr.h + 50, 60, 3);
+    gridCaption(g, M, M + rr.h + 80, W - M * 2, '#16150F', '#77715F', place, who, date);
+  },
+  'col-grid'(cv, imgs, place, who, date) {
+    const W = 1500, M = 60, gap = 10, n = imgs.length, cols = n <= 1 ? 1 : n <= 4 ? 2 : n <= 9 ? 3 : 4, rows = Math.ceil(n / cols);
+    const cw = (W - M * 2 - gap * (cols - 1)) / cols, gh = rows * cw + (rows - 1) * gap, H = M + gh + 70 + 170 + gridExtra();
+    const g = gridCanvas(cv, W, H, '#FFFFFF');
+    for (let i = 0; i < n; i++) {
+      const r = Math.floor(i / cols), c = i % cols, inRow = Math.min(cols, n - r * cols), rowW = inRow * cw + (inRow - 1) * gap;
+      gridCover(g, imgs[i], (W - rowW) / 2 + c * (cw + gap), M + r * (cw + gap), cw, cw, i + 1, false);
+    }
+    g.fillStyle = '#C2410C'; g.fillRect(M, M + gh + 40, 120, 6);
+    gridCaption(g, M, M + gh + 70, W - M * 2, '#16150F', '#6C665A', place, who, date);
+  },
+  'alb-scrap'(cv, imgs, place, who, date) {
+    const W = 1500, M = 70, gap = 60, n = imgs.length, cols = n <= 1 ? 1 : n <= 4 ? 2 : 3, rows = Math.ceil(n / cols);
+    const pw = (W - M * 2 - gap * (cols - 1)) / cols, side = 20, ph = pw * 0.9 + side * 2;
+    const gh = rows * ph + (rows - 1) * gap, cardH = 40 + 170 + gridExtra() + 20, H = M + gh + 70 + cardH + M;
+    const g = gridCanvas(cv, W, H, '#C9B48A');
+    let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    for (let k = 0; k < 900; k++) { g.fillStyle = rnd() > 0.5 ? 'rgba(255,255,255,.10)' : 'rgba(90,60,20,.08)'; g.fillRect(rnd() * W, rnd() * H, 4 + rnd() * 6, 2 + rnd() * 3); }
+    const rot = [-2.8, 2.2, -1.4, 3, -2.2, 1.6, -3, 2.4, -1.8, 1.2, -2.4, 2.8], tape = ['rgba(232,160,70,.78)', 'rgba(110,180,200,.78)', 'rgba(220,110,130,.78)'];
+    for (let i = 0; i < n; i++) {
+      const r = Math.floor(i / cols), c = i % cols, inRow = Math.min(cols, n - r * cols), rowW = inRow * pw + (inRow - 1) * gap;
+      const x0 = (W - rowW) / 2 + c * (pw + gap), y0 = M + r * (ph + gap);
+      g.save(); g.translate(x0 + pw / 2, y0 + ph / 2); g.rotate(rot[i % 12] * Math.PI / 180);
+      g.shadowColor = 'rgba(50,30,5,.4)'; g.shadowBlur = 18; g.shadowOffsetY = 7;
+      g.fillStyle = '#FFFEFA'; g.fillRect(-pw / 2, -ph / 2, pw, ph); g.shadowColor = 'transparent';
+      gridCover(g, imgs[i], -pw / 2 + side, -ph / 2 + side, pw - side * 2, ph - side * 2, i + 1, false);
+      g.fillStyle = tape[i % 3]; g.save(); g.translate(0, -ph / 2); g.rotate(((i % 2) ? 5 : -5) * Math.PI / 180); g.fillRect(-75, -20, 150, 40); g.restore();
+      g.restore();
+    }
+    const cy = M + gh + 70;
+    g.save(); g.shadowColor = 'rgba(50,30,5,.35)'; g.shadowBlur = 16; g.shadowOffsetY = 6;
+    g.fillStyle = '#FBF8EF'; g.fillRect(M, cy, W - M * 2, cardH); g.restore();
+    g.strokeStyle = 'rgba(80,110,170,.18)'; g.lineWidth = 2;
+    for (let y = cy + 100; y < cy + cardH - 20; y += 54) { g.beginPath(); g.moveTo(M + 30, y); g.lineTo(W - M - 30, y); g.stroke(); }
+    gridCaption(g, M + 20, cy + 40, W - M * 2 - 40, '#2B2620', '#7A7260', place, who, date);
+  },
+  'alb-postcard'(cv, imgs, place, who, date) {
+    const W = 1500, B = 30, M = 100, S = W - M * 2, ph = 880, H = M + ph + 70 + 170 + gridExtra() + M;
+    const g = gridCanvas(cv, W, H, '#F4EEDF');
+    g.save(); g.beginPath(); g.rect(0, 0, W, H); g.rect(B, B, W - B * 2, H - B * 2); g.clip('evenodd');
+    for (let x = -H, k = 0; x < W + H; x += 56, k++) { g.fillStyle = k % 2 ? '#2D4F9E' : '#C8372D'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 56, 0); g.lineTo(x + 56 - H, H); g.lineTo(x - H, H); g.closePath(); g.fill(); }
+    g.restore();
+    g.fillStyle = '#F4EEDF'; g.fillRect(B, B, W - B * 2, 6);
+    const boxes = []; gridMosaic(gridIds(imgs.length), M, M, S, ph, 10, boxes);
+    boxes.forEach((b) => gridCover(g, imgs[b.i], b.x, b.y, b.w, b.h, b.i + 1, false));
+    const sx = W - M - 190, sy = M + 20, sw = 170, sh = 210;
+    g.save(); g.translate(sx + sw / 2, sy + sh / 2); g.rotate(3 * Math.PI / 180);
+    g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 10; g.shadowOffsetY = 4;
+    g.fillStyle = '#FFFEFA'; g.fillRect(-sw / 2, -sh / 2, sw, sh); g.shadowColor = 'transparent';
+    g.strokeStyle = '#C8372D'; g.lineWidth = 4; g.strokeRect(-sw / 2 + 14, -sh / 2 + 14, sw - 28, sh - 28);
+    g.fillStyle = '#C8372D'; g.font = '700 54px ' + GRID_SANS; g.textAlign = 'center'; g.fillText(date.slice(5).replace('-', '.'), 0, 12);
+    g.font = '700 22px ' + GRID_SANS; g.fillText('TRIP', 0, 56); g.restore();
+    g.fillStyle = '#16150F'; g.fillRect(M, M + ph + 40, S, 3);
+    gridCaption(g, M, M + ph + 70, S, '#16150F', '#6C665A', place, who, date);
+  },
 };
-function gridDraw(cv, layout, imgs, place, who, date, note) {
-  GRID_NOTE = String(note || '').trim();
+function gridDraw(cv, layout, imgs, place, who, date, body) {
+  GRID_BODY = Array.isArray(body) ? body : (String(body || '').trim() ? [{ h: '', t: '「' + String(body).trim() + '」' }] : []);
   (GRID_DRAW[layout] || GRID_DRAW['col-rows'])(cv, imgs, place, who, date);
   return cv;
 }
@@ -264,33 +356,38 @@ function placeIntroHtml(card) {
 }
 
 route('/grid/:cardId/:key', (cardId, key) => {
+  if (/^dy/.test(cardId) && typeof registerDiary === 'function') registerDiary(cardId.slice(2));
   if (/^stay\d+$/.test(cardId) && typeof registerStay === 'function') registerStay(Number(cardId.slice(4)));
   const card = CARD[cardId] || EXTRA_CARDS[cardId];
   const theme = card && gridTheme(card, key);
   if (!theme) { location.hash = '#/'; return; }
   const place = placeOf(card);
-  const city = CITY[card.city] || { name: '' };
+  const city = { name: place.city };
+  const D = card.diary || null, MINP = D ? 1 : GRID_MIN, dateOf = D ? D.date : today();
   let layout = LS.get('gridlayout', 'mag-cover');
   if (GRID_OLD[layout]) layout = GRID_OLD[layout];
   if (!GRID_LAYOUTS.some((l) => l.id === layout)) layout = 'mag-cover';
   const blobs = Array(GRID_MAX).fill(null);
   const nk = 'gridnote:' + cardId;
   const nst = LS.get(nk, { chips: [], text: '' });
+  const dk = 'dpage:' + cardId + ':' + key;
+  const dst = LS.get(dk, { paras: [], texts: {}, f: {}, stars: 0 });
+  const DF = ['天氣', '心情', '獨特之處', '驚喜之處', '失望之處', '一句話評語'];
   const picked = new Set(nst.chips || []);
   const noteText = () => { const t = ($('#gp-ntext') ? $('#gp-ntext').value : (nst.text || '')).trim(); return Array.from(picked).concat(t ? [t] : []).join('・'); };
   const urls = [];
   const bmps = new WeakMap();
   let sel = -1, busy = false;
   const isP = key === 'P';
-  view(`${back(card.back || ('#/card/' + card.id), '回去')}<h1>${isP ? '上傳照片' : '照片拼貼：' + esc(theme.title)}</h1>
+  view(`${back(card.back || ('#/card/' + card.id), '回去')}<h1>${D ? '日記本：' + esc(theme.title) : isP ? '上傳照片' : '照片拼貼：' + esc(theme.title)}</h1>
     <p class="sub"><b>${esc(place.zh)}</b>${place.local ? '　' + esc(place.local) : ''}。${isP ? '一次挑 2 到 12 張，再選版型、調整順序。' : esc(theme.desc)}</p>
-    <label class="btn block gp-pick">選照片（2–12 張）<input type="file" id="gp-files" accept="image/*" multiple></label>
+    <label class="btn block gp-pick">選照片（${MINP}–12 張）<input type="file" id="gp-files" accept="image/*" multiple></label>
     <div class="slots" id="slots"></div>
     <p class="sub" id="gp-hint" style="margin:8px 0"></p>
-    ${placeIntroHtml(card)}
-    <h2>寫一句心情（選填）</h2>
+    ${D ? '<h2>挑介紹段落</h2><p class="sub" style="margin:0 0 6px">點一段放進這一頁，放進去後可以改字。別人已經用過的段落會鎖起來。</p><div id="dy-paras"></div><h2>自己寫</h2><div class="card" id="dy-fields"></div>' : placeIntroHtml(card)}
+    ${D ? '' : `<h2>寫一句心情（選填）</h2>
     <div class="card" id="gp-note">${noteGroups(card).map((gr) => `<p class="section-label">${esc(gr.t)}</p><div class="money-chips">${gr.chips.map((c) => `<button type="button" class="mchip${picked.has(c) ? ' on' : ''}" data-nchip="${esc(c)}">${esc(c)}</button>`).join('')}</div>`).join('')}
-      <label class="field"><span>自己寫（選填，會印在拼貼最下面）</span><input class="text" id="gp-ntext" maxlength="60" placeholder="例如：今天的雲好像棉花糖" value="${esc(nst.text || '')}"></label></div>
+      <label class="field"><span>自己寫（選填，會印在拼貼最下面）</span><input class="text" id="gp-ntext" maxlength="60" placeholder="例如：今天的雲好像棉花糖" value="${esc(nst.text || '')}"></label></div>`}
     <div class="flt-tabs" id="gp-fam"></div>
     <div class="flt-tabs" id="gp-tabs"></div>
     <p class="sub" id="gp-lsub" style="margin:0 0 6px"></p>
@@ -301,6 +398,51 @@ route('/grid/:cardId/:key', (cardId, key) => {
     </div>
     <p class="sub" id="gp-msg" style="margin-top:8px">${S.server.url ? '' : '還沒連上家庭雲端，可以先存到手機。'}</p>`);
 
+  /* ---------- 日記本編輯區 ---------- */
+  const claimId = (i) => 'pick:dp-' + D.spotId + '.' + i;
+  const claimedByOther = (i) => D && (META.likes[claimId(i)] || []).find((n) => n !== S.player);
+  const bodyBlocks = () => {
+    const out = [];
+    (dst.paras || []).forEach((i, k) => { const t = (dst.texts && dst.texts[i] != null) ? dst.texts[i] : D.paras[i]; if (t) out.push({ h: k === 0 ? '景點小介紹' : '', t }); });
+    DF.forEach((f) => { const v = (dst.f[f] || '').trim(); if (v) out.push({ h: f, t: v }); });
+    if (dst.stars) out.push({ h: '我的評分', t: '★'.repeat(dst.stars) + '☆'.repeat(5 - dst.stars) });
+    return out;
+  };
+  const saveD = () => { LS.set(dk, dst); redraw(); };
+  const diaryClaim = () => {
+    const m = LS.get('likes', {});
+    (dst.paras || []).forEach((i) => {
+      const id = claimId(i); if (claimedByOther(i) || m[id]) return;
+      m[id] = true; DB.qPut({ id: 'l:' + id, type: 'like', factId: id, player: S.player, on: true });
+    });
+    LS.set('likes', m);
+    const done = LS.get('diary:done', []); if (!done.includes(cardId + '|' + key)) { done.push(cardId + '|' + key); LS.set('diary:done', done); }
+    paintParas();
+  };
+  const paintParas = () => {
+    const box = $('#dy-paras'); if (!box) return;
+    box.innerHTML = D.paras.map((p, i) => {
+      const on = (dst.paras || []).includes(i), other = claimedByOther(i);
+      if (other && !on) return `<div class="card" style="opacity:.55"><p class="sub" style="margin:0">🔒 已被 ${esc(other)} 用在他的日記頁</p><p style="margin:4px 0 0;font-size:13px">${esc(p.slice(0, 24))}…</p></div>`;
+      if (on) return `<div class="card"><textarea class="text" data-ptext="${i}" rows="4" style="width:100%">${esc(dst.texts[i] != null ? dst.texts[i] : p)}</textarea><button type="button" class="btn ghost" data-pdel="${i}" style="margin-top:6px">拿掉這段</button></div>`;
+      return `<div class="card"><p style="margin:0 0 8px">${esc(p)}</p><button type="button" class="btn" data-padd="${i}">用這段</button></div>`;
+    }).join('');
+    $$('[data-padd]').forEach((b) => b.onclick = () => { const i = Number(b.dataset.padd); dst.paras = (dst.paras || []).concat([i]); saveD(); paintParas(); });
+    $$('[data-pdel]').forEach((b) => b.onclick = () => { const i = Number(b.dataset.pdel); dst.paras = dst.paras.filter((x) => x !== i); delete dst.texts[i]; saveD(); paintParas(); });
+    $$('[data-ptext]').forEach((t) => t.oninput = () => { dst.texts[Number(t.dataset.ptext)] = t.value; saveD(); });
+  };
+  const paintFields = () => {
+    const box = $('#dy-fields'); if (!box) return;
+    box.innerHTML = DF.map((f) => {
+      const chips = (NOTE_BASE.find((gr) => gr.t === f) || { chips: [] }).chips;
+      return `<label class="field"><span>${esc(f)}</span><textarea class="text" data-f="${esc(f)}" rows="${f === '一句話評語' ? 2 : 2}" style="width:100%" placeholder="${f === '天氣' ? '可以點下面的句子' : '自己寫幾句'}">${esc(dst.f[f] || '')}</textarea></label>` +
+        (chips.length ? `<div class="money-chips">${chips.map((c) => `<button type="button" class="mchip" data-fchip="${esc(f)}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : '');
+    }).join('') + `<p class="section-label">給這個景點幾顆星</p>${starRowHtml('dstar', dst.stars || 0)}`;
+    $$('[data-f]').forEach((t) => t.oninput = () => { dst.f[t.dataset.f] = t.value; saveD(); });
+    $$('[data-fchip]').forEach((b) => b.onclick = () => { const f = b.dataset.fchip, ta = $('[data-f="' + f + '"]'); dst.f[f] = ((dst.f[f] || '') + (dst.f[f] ? '，' : '') + b.dataset.c); ta.value = dst.f[f]; saveD(); });
+    const sst = { dstar: dst.stars || 0 };
+    bindStars(sst, () => { dst.stars = sst.dstar; saveD(); });
+  };
   const filled = () => blobs.filter(Boolean).length;
   const bitmapOf = async (b) => {
     if (!b) return null;
@@ -315,15 +457,16 @@ route('/grid/:cardId/:key', (cardId, key) => {
     try {
       const imgs = [];
       for (const b of blobs) if (b) imgs.push(await bitmapOf(b));
-      while (imgs.length < GRID_MIN) imgs.push(null);   // 還沒選照片時，用空格示範版型
-      gridDraw(cv, layout, imgs, place, S.player, today(), noteText());
+      while (imgs.length < MINP) imgs.push(null);   // 還沒選照片時，用空格示範版型
+      gridDraw(cv, layout, imgs, place, S.player, dateOf, D ? bodyBlocks() : noteText());
     } catch (e) { /* 預覽失敗時，上傳仍可進行 */ }
     drawing = false;
     if (again) { again = false; redraw(); }
   };
   const saveNote = () => { LS.set(nk, { chips: Array.from(picked), text: ($('#gp-ntext') ? $('#gp-ntext').value : '') }); redraw(); };
-  $$('[data-nchip]').forEach((b) => b.onclick = () => { const c = b.dataset.nchip; if (picked.has(c)) picked.delete(c); else picked.add(c); b.classList.toggle('on', picked.has(c)); saveNote(); });
-  $('#gp-ntext').oninput = () => saveNote();
+  if (!D) $$('[data-nchip]').forEach((b) => b.onclick = () => { const c = b.dataset.nchip; if (picked.has(c)) picked.delete(c); else picked.add(c); b.classList.toggle('on', picked.has(c)); saveNote(); });
+  if (!D) $('#gp-ntext').oninput = () => saveNote();
+  if (D) { paintParas(); paintFields(); if (S.server.url) apiGet({ action: 'feed', date: today() }).then(syncMeta).then(() => { if ($('#dy-paras')) paintParas(); }).catch(() => { }); }
   const famOf = () => (GRID_LAYOUTS.find((l) => l.id === layout) || {}).fam || 'mag';
   const paint = () => {
     urls.splice(0).forEach((u) => { try { URL.revokeObjectURL(u); } catch (e) { } });
@@ -333,12 +476,12 @@ route('/grid/:cardId/:key', (cardId, key) => {
       return `<div class="slot${sel === i ? ' sel' : ''}" data-i="${i}" role="button" tabindex="0" aria-label="第 ${i + 1} 格，空的">${i + 1}</div>`;
     }).join('');
     const n = filled();
-    $('#gp-hint').textContent = (sel >= 0 ? '已選第 ' + (sel + 1) + ' 格，再點另一格就會對調。' : '點一格，再點另一格，兩張照片就會對調位置。') + '　已放 ' + n + ' / ' + GRID_MAX + ' 張' + (n < GRID_MIN ? '（至少要 ' + GRID_MIN + ' 張）' : '') + '。';
+    $('#gp-hint').textContent = (sel >= 0 ? '已選第 ' + (sel + 1) + ' 格，再點另一格就會對調。' : '點一格，再點另一格，兩張照片就會對調位置。') + '　已放 ' + n + ' / ' + GRID_MAX + ' 張' + (n < MINP ? '（至少要 ' + MINP + ' 張）' : '') + '。';
     const fam = famOf();
     $('#gp-fam').innerHTML = GRID_FAMILIES.map((f) => `<button type="button" class="chip flt-tab${f.id === fam ? ' on' : ''}" data-fam="${f.id}">${esc(f.name)}</button>`).join('');
     $('#gp-tabs').innerHTML = GRID_FAMILIES.find((f) => f.id === fam).layouts.map((l) => `<button type="button" class="chip flt-tab${l.id === layout ? ' on' : ''}" data-lay="${l.id}">${esc(l.name)}</button>`).join('');
     $('#gp-lsub').textContent = (GRID_LAYOUTS.find((l) => l.id === layout) || {}).sub || '';
-    $('#gp-up').disabled = n < GRID_MIN || busy;
+    $('#gp-up').disabled = n < MINP || busy;
     $$('.slot', box).forEach((el) => {
       const i = Number(el.dataset.i);
       el.onclick = async (ev) => {
@@ -383,17 +526,17 @@ route('/grid/:cardId/:key', (cardId, key) => {
     if (!filled()) { toast('先選照片'); return; }
     await redraw();
     const out = await makeBlob(); if (!out) return;
-    saveBlob(out, place.zh + '-' + today() + '.jpg');
+    saveBlob(out, place.zh + '-' + dateOf + '.jpg');
   };
   $('#gp-up').onclick = async () => {
-    if (filled() < GRID_MIN) { toast('至少要選 ' + GRID_MIN + ' 張'); return; }
+    if (filled() < MINP) { toast('至少要選 ' + MINP + ' 張'); return; }
     if (!S.server.url) { toast('請先到「我的」連上家庭雲端，或先按「存到手機」'); return; }
     busy = true; paint();
     try {
       await redraw();
       const out = await makeBlob();
       await DB.put(slotKey(cardId, key, 'collage'), out);
-      const base = { player: S.player, cardId: card.id, cardTitle: place.folder, city: city.name, theme: theme.title, date: today() };
+      const base = { player: S.player, cardId: card.id, cardTitle: place.folder, city: city.name, theme: theme.title, date: dateOf };
       const ts = Date.now();
       for (let i = 0; i < GRID_MAX; i++) {
         if (!blobs[i]) continue;
@@ -402,10 +545,10 @@ route('/grid/:cardId/:key', (cardId, key) => {
       await DB.qPut({
         id: 'p:' + slotKey(cardId, key, 'collage') + ':' + ts, type: 'photo', ts: ts + GRID_MAX, key: slotKey(cardId, key, 'collage'),
         meta: Object.assign({ slot: 0, kind: 'collage' }, base),
-        award: { key: 'grid|' + card.id + '|' + key, points: 20, label: '照片拼貼：' + place.zh, cardId: card.id },
+        award: { key: 'grid|' + card.id + '|' + key, points: D ? 15 : 20, label: (D ? '日記本：' : '照片拼貼：') + place.zh, cardId: card.id },
       });
-      LS.set(nk, { chips: [], text: '' });
-      $('#gp-msg').textContent = '已排進上傳清單，連上網路就會上傳到「' + today() + '／' + city.name + '｜' + place.folder + '」。';
+      if (D) diaryClaim(); else LS.set(nk, { chips: [], text: '' });
+      $('#gp-msg').textContent = '已排進上傳清單，連上網路就會上傳到「' + dateOf + '／' + city.name + '｜' + place.folder + '」。';
       toast('已排進上傳清單');
       flush();
     } catch (e) { toast('排進上傳清單失敗，請再試一次'); }

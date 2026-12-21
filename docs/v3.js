@@ -973,6 +973,7 @@ route('/utility', () => {
     <p class="sub">所有車票、住宿、記帳、海關文件與旅遊書素材集中在一頁，3 秒找到。</p>
     <div class="util-grid">
       <a class="util-tile" href="#/transport"><span class="ut-i">🚕</span><b>交通總表</b><span>高鐵車次、已訂／還沒訂清單</span></a>
+      <a class="util-tile" href="#/diary"><span class="ut-i">📖</span><b>我們的日記本</b><span>每個景點做日記頁</span></a>
       <a class="util-tile" href="#/stays"><span class="ut-i">🏨</span><b>住宿專頁</b><span>隨時上傳住宿照片與評價</span></a>
       <a class="util-tile" href="#/money"><span class="ut-i">💰</span><b>記帳與分帳</b><span>兩家結算、雲端即時同步</span></a>
       <a class="util-tile" href="#/pack"><span class="ut-i">🧳</span><b>行前檢查清單</b><span>行李分級與郵輪線上報到</span></a>

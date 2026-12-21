@@ -1,6 +1,6 @@
 ﻿'use strict';
 /* 家族輕旅行 — single-page app. Content comes from content.json (generated from the script). */
-const APP_VERSION = '3.18';
+const APP_VERSION = '3.19';
 const TRIP_START = '2026-12-09';
 const TRIP_END = '2027-01-06';
 
@@ -2487,6 +2487,7 @@ async function openVideoFolder(cardId) {
 }
 document.addEventListener('click', (ev) => { const b = ev.target.closest && ev.target.closest('[data-video]'); if (b) openVideoFolder(b.dataset.video); });
 function gridTheme(card, key) {
+  if (/^D\d+$/.test(key)) return { key, title: '日記本-第' + key.slice(1) + '頁', desc: '挑幾張照片、選介紹段落、寫下今天的感覺，做成一頁日記。' };
   if (key === 'P' || key === 'V' || key === 'F') return { key, title: PHOTO_SETS[0].title, desc: PHOTO_SETS[0].desc };
   if (key === 'S') return { key: 'S', title: card.title, desc: '在這個景點拍 9 張你覺得最有代表性的東西。' };
   return card.themes.find((t) => t.key === key);
@@ -7547,6 +7548,7 @@ route('/trip', () => {
   }).join('');
   view(`${back('#/', '首頁')}<h1>每日行程</h1>
     <div class="card"><b>博物館免費小撇步：</b>1/2 週六 14:00 後國立考古博物館免費、18:00–20:00 普拉多美術館免費；1/4 週一提森博物館 12:00–16:00 常設展免費；托雷多排在 1/3 週日（主教座堂 14:00 後才開）。</div>
+    <a class="card pcompare-banner" href="#/diary"><div class="pcompare-icon">📖</div><div class="pcompare-text"><b>我們的日記本</b><span>每天的景點都能做日記頁：照片、介紹、心情、評語</span></div><span class="btn small">打開</span></a>
     <h2>住宿</h2><a class="card pcompare-banner" href="#/stays"><div class="pcompare-icon">🏨</div><div class="pcompare-text"><b>住宿專頁：隨時上傳照片、入住退房記錄</b><span>選一個住宿點，不用等每天跳出來問</span></div><span class="btn small">打開</span></a>
     <div class="stays">${stays}</div>
     <div class="card docs-card"><b>訂房確認單</b><p class="sub" style="margin:4px 0 8px">確認單放在家庭雲端，只有家人打得開。打開過一次就會存在手機裡，沒網路也看得到。</p>
