@@ -43,9 +43,9 @@ function lottoSettle() {
   });
   LS.set('lotto:tickets', t); return sum;
 }
+function lottoDue() { return !!S.player && today() >= LOTTO_DAY && !lottoTickets().length && LS.get('lotto:skip', '') !== today() && !lottoRes(); }
 function lottoPrompt() {
-  if (!S.player || today() < LOTTO_DAY || document.getElementById('lotto-modal') || document.getElementById('streak-modal') || document.getElementById('install-sheet') || document.getElementById('stay-modal') || document.getElementById('diary-modal')) return;
-  if (/^#\/(onboard|lotto)/.test(location.hash || '') || lottoTickets().length || LS.get('lotto:skip', '') === today() || lottoRes()) return;
+  if (!lottoDue() || document.getElementById('lotto-modal') || /^#\/(onboard|lotto)/.test(location.hash || '')) return;
   const ov = document.createElement('div'); ov.id = 'lotto-modal'; ov.className = 'streak-modal-overlay';
   ov.innerHTML = `<div class="streak-modal-box"><div class="streak-modal-header"><b>🎄 大胖子抽獎 El Gordo</b><button type="button" class="streak-modal-close" id="lt-x" aria-label="關閉">✕</button></div>
     <p class="sub" style="margin:6px 0 10px">今天是西班牙聖誕彩券開獎日！請填一組你專屬的五位數號碼（00000–99999），${LOTTO_COST} 分換一張，等一下跟著一起開獎，中了就換成積分。</p>
@@ -54,12 +54,13 @@ function lottoPrompt() {
     <div style="display:flex;flex-direction:column;gap:8px"><button type="button" class="btn block" id="lt-go">用 ${LOTTO_COST} 分買這組</button>
     <button type="button" class="btn ghost block" id="lt-no">今天不玩</button></div></div>`;
   document.body.appendChild(ov);
-  const close = () => ov.remove();
+  const close = () => { ov.remove(); setTimeout(() => { if (typeof checkDailyStreakPopup === 'function') checkDailyStreakPopup(); }, 300); };
   $('#lt-n', ov).oninput = (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 5); };
   $('#lt-x', ov).onclick = $('#lt-no', ov).onclick = () => { LS.set('lotto:skip', today()); close(); };
   $('#lt-go', ov).onclick = () => { if (lottoBuy($('#lt-n', ov).value)) { close(); location.hash = '#/lotto'; } };
 }
-setInterval(lottoPrompt, 5000);
+setTimeout(lottoPrompt, 150);
+setInterval(lottoPrompt, 3000);
 window.addEventListener('hashchange', () => setTimeout(lottoPrompt, 1500));
 
 route('/lotto', () => {

@@ -71,7 +71,7 @@ route('/diary/:spotId', (spotId) => {
 
 /* 新版第一次打開：問有沒有寫日記 */
 function diaryIntro() {
-  if (!S.player || LS.get('diary:intro', '') === 'v3.22' || document.querySelector('.streak-modal-overlay, #install-sheet')) return;
+  if (!S.player || LS.get('diary:intro', '') === 'v3.22' || document.querySelector('.streak-modal-overlay, #install-sheet') || (typeof lottoDue === 'function' && lottoDue())) return;
   if (/^#\/(onboard|grid|diary|wall)/.test(location.hash || '')) return;
   const ov = document.createElement('div'); ov.id = 'diary-modal'; ov.className = 'streak-modal-overlay';
   ov.innerHTML = `<div class="streak-modal-box"><div class="streak-modal-header"><b>📖 日記本</b><button type="button" class="streak-modal-close" id="di-x" aria-label="關閉">✕</button></div>

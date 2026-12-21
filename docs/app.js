@@ -1,6 +1,6 @@
 ﻿'use strict';
 /* 家族輕旅行 — single-page app. Content comes from content.json (generated from the script). */
-const APP_VERSION = '3.23';
+const APP_VERSION = '3.24';
 const TRIP_START = '2026-12-09';
 const TRIP_END = '2027-01-06';
 
@@ -371,6 +371,7 @@ function checkDailyStreakPopup() {
 
 function showDailyStreakModal(streak, item, todayStr) {
   if (document.getElementById('streak-modal')) return;
+  if (document.getElementById('lotto-modal') || (typeof lottoDue === 'function' && lottoDue())) return;
   const overlay = document.createElement('div');
   overlay.id = 'streak-modal';
   overlay.className = 'streak-modal-overlay';
