@@ -281,7 +281,7 @@ function showStayPrompt(it) {
   $('#sm-go', ov).onclick = () => { LS.set(k, 'later:' + today()); close(); location.hash = '#/stay/' + it.i + '/' + it.phase; };
 }
 function stayPromptTick() {
-  if (!S.player || document.getElementById('streak-modal') || document.getElementById('install-sheet') || document.getElementById('stay-modal') || document.getElementById('lotto-modal')) return;
+  if (!S.player || document.getElementById('streak-modal') || document.getElementById('install-sheet') || document.getElementById('stay-modal') || document.getElementById('lotto-modal') || document.getElementById('diary-modal')) return;
   if ((location.hash || '').startsWith('#/onboard') || /^#\/(stay\/|stays|grid\/)/.test(location.hash || '')) return;
   const it = nextStayPrompt();
   if (it) showStayPrompt(it);

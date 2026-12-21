@@ -44,7 +44,7 @@ function lottoSettle() {
   LS.set('lotto:tickets', t); return sum;
 }
 function lottoPrompt() {
-  if (!S.player || today() < LOTTO_DAY || document.getElementById('lotto-modal') || document.getElementById('streak-modal') || document.getElementById('install-sheet') || document.getElementById('stay-modal')) return;
+  if (!S.player || today() < LOTTO_DAY || document.getElementById('lotto-modal') || document.getElementById('streak-modal') || document.getElementById('install-sheet') || document.getElementById('stay-modal') || document.getElementById('diary-modal')) return;
   if (/^#\/(onboard|lotto)/.test(location.hash || '') || lottoTickets().length || LS.get('lotto:skip', '') === today() || lottoRes()) return;
   const ov = document.createElement('div'); ov.id = 'lotto-modal'; ov.className = 'streak-modal-overlay';
   ov.innerHTML = `<div class="streak-modal-box"><div class="streak-modal-header"><b>🎄 大胖子抽獎 El Gordo</b><button type="button" class="streak-modal-close" id="lt-x" aria-label="關閉">✕</button></div>

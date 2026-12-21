@@ -51,6 +51,9 @@ const GRID_FAMILIES = [
     { id: 'mag-gallery', name: '畫廊白', sub: '大量留白，每張照片像掛在牆上' },
     { id: 'mag-textfirst', name: '文字在上', sub: '先讀日記文字，下面再接照片' },
     { id: 'mag-dark', name: '夜色封面', sub: '黑底大圖封面，字是白色' } ] },
+  { id: 'sp', name: 'A4 跨頁', layouts: [
+    { id: 'sp-full', name: '跨頁滿版', sub: '一張大圖橫跨兩頁（A3 橫式），文字和小圖放在底部' },
+    { id: 'sp-split', name: '左圖右文', sub: '左頁一張大圖，右頁小圖加文字（A4 直式雙頁）' } ] },
   { id: 'col', name: '拼貼風', layouts: [
     { id: 'col-rows', name: '整齊拼貼', sub: '依照片比例排成整齊的列' },
     { id: 'col-mosaic', name: '馬賽克', sub: '大大小小的方塊緊密拼成一整塊' },
@@ -248,6 +251,35 @@ const GRID_DRAW = {
     g.fillStyle = '#C2410C'; g.fillRect(M, M - 20, 120, 6);
     gridCaption(g, M, M + 10, W - M * 2, '#16150F', '#7A7260', place, who, date);
     rr.boxes.forEach((b) => gridCover(g, imgs[b.i], b.x, b.y, b.w, b.h, b.i + 1, false));
+  },
+  'sp-full'(cv, imgs, place, who, date) {
+    /* A4 直式雙頁跨頁（A3 橫式）：3508×2480。畫在 1754×1240 的座標裡，中線 x=877 是裝訂線，重要的字避開它 */
+    const g = gridCanvas(cv, 3508, 2480, '#FFFFFF'); g.scale(2, 2);
+    gridCover(g, imgs[0], 0, 0, 1754, 1240, 1, true);
+    const rest = imgs.slice(1);
+    if (rest.length) {
+      const k = rest.length, tw = Math.min(250, (800 - 12 * (k - 1)) / k), th = tw * 0.75;
+      rest.forEach((im, i) => { const x = 940 + i * (tw + 12), y = 1240 - 40 - th; g.fillStyle = '#fff'; g.fillRect(x - 5, y - 5, tw + 10, th + 10); gridCover(g, im, x, y, tw, th, i + 2, false); });
+    }
+    const need = 170 + gridExtra(), s = Math.min(0.58, 700 / need), bh = need * s + 30, by = 1240 - 40 - bh;
+    g.fillStyle = 'rgba(255,253,247,.9)'; g.fillRect(40, by - 20, 800, bh + 30);
+    g.save(); g.translate(60, by - 5); g.scale(s, s);
+    gridCaption(g, 0, 0, 1320, '#16150F', '#6C665A', place, who, date); g.restore();
+  },
+  'sp-split'(cv, imgs, place, who, date) {
+    const g = gridCanvas(cv, 3508, 2480, '#FFFDF7'); g.scale(2, 2);
+    gridCover(g, imgs[0], 0, 0, 877, 1240, 1, true);
+    const rest = imgs.slice(1), M = 60, bx = 877 + M, bw = 877 - M * 2;
+    let y = M;
+    if (rest.length) {
+      const boxes = []; gridMosaic(gridIds(rest.length), bx, M, bw, 560, 8, boxes);
+      boxes.forEach((b) => gridCover(g, rest[b.i], b.x, b.y, b.w, b.h, b.i + 2, false));
+      y = M + 560 + 40;
+    }
+    g.fillStyle = '#C2410C'; g.fillRect(bx, y, 90, 4);
+    const need = 170 + gridExtra(), s = Math.max(0.3, Math.min(0.56, (1240 - 40 - y - 20) / need));
+    g.save(); g.translate(bx, y + 20); g.scale(s, s);
+    gridCaption(g, 0, 0, 1320, '#16150F', '#6C665A', place, who, date); g.restore();
   },
   'mag-dark'(cv, imgs, place, who, date) {
     const W = 1500, heroH = 960, M = 50, gap = 8;

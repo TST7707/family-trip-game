@@ -68,3 +68,20 @@ route('/diary/:spotId', (spotId) => {
   if (S.server.url) apiGet({ action: 'feed', date: today() }).then(syncMeta).then(() => { if (location.hash === '#/diary/' + spotId) paint(); }).catch(() => { });
   return 'home';
 });
+
+/* 新版第一次打開：問有沒有寫日記 */
+function diaryIntro() {
+  if (!S.player || LS.get('diary:intro', '') === 'v3.22' || document.querySelector('.streak-modal-overlay, #install-sheet')) return;
+  if (/^#\/(onboard|grid|diary|wall)/.test(location.hash || '')) return;
+  const ov = document.createElement('div'); ov.id = 'diary-modal'; ov.className = 'streak-modal-overlay';
+  ov.innerHTML = `<div class="streak-modal-box"><div class="streak-modal-header"><b>📖 日記本</b><button type="button" class="streak-modal-close" id="di-x" aria-label="關閉">✕</button></div>
+    <p style="margin:6px 0 12px;font-weight:700">旅行進行到一半了，你有寫日記了嗎？</p>
+    <div style="display:flex;flex-direction:column;gap:8px"><button type="button" class="btn block" id="di-yes">有，我寫了，看看別人寫的</button>
+    <button type="button" class="btn ghost block" id="di-no">還沒寫，現在去寫</button></div></div>`;
+  document.body.appendChild(ov);
+  const done = (h) => { LS.set('diary:intro', 'v3.22'); ov.remove(); if (h) location.hash = h; };
+  $('#di-x', ov).onclick = () => done('');
+  $('#di-yes', ov).onclick = () => done('#/wall');
+  $('#di-no', ov).onclick = () => done('#/diary');
+}
+setInterval(diaryIntro, 4000);

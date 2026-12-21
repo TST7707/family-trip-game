@@ -1,6 +1,6 @@
 ﻿'use strict';
 /* 家族輕旅行 — single-page app. Content comes from content.json (generated from the script). */
-const APP_VERSION = '3.21';
+const APP_VERSION = '3.22';
 const TRIP_START = '2026-12-09';
 const TRIP_END = '2027-01-06';
 
