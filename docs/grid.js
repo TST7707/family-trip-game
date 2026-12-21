@@ -51,8 +51,16 @@ const GRID_FAMILIES = [
     { id: 'mag-gallery', name: '畫廊白', sub: '大量留白，每張照片像掛在牆上' },
     { id: 'mag-textfirst', name: '文字在上', sub: '先讀日記文字，下面再接照片' },
     { id: 'mag-dark', name: '夜色封面', sub: '黑底大圖封面，字是白色' } ] },
+  { id: 'a4', name: 'A4 直式單頁', layouts: [
+    { id: 'a4-hero', name: '上圖下文', sub: '上方一張大圖，小圖一排，下面是文字（A4 直式）' },
+    { id: 'a4-trio', name: '大圖加小圖', sub: '一張大圖，下面一排排小圖，再接文字' },
+    { id: 'a4-grid', name: '拼貼置中字', sub: '照片拼成一塊，文字置中在下方' },
+    { id: 'a4-mag', name: '文字在上', sub: '標題和文字在上，下面大圖加小圖' },
+    { id: 'a4-paper', name: '牛皮紙方格', sub: '牛皮紙底，方形相片整齊貼上，文字寫在下面' },
+    { id: 'a4-full', name: '滿版大圖', sub: '一張大圖滿版，白色文字框壓在底部' } ] },
   { id: 'sp', name: 'A4 跨頁', layouts: [
     { id: 'sp-full', name: '跨頁滿版', sub: '一張大圖橫跨兩頁（A3 橫式），文字和小圖放在底部' },
+    { id: 'sp-band', name: '三連圖帶', sub: '照片排成橫帶橫跨兩頁，文字在下面' },
     { id: 'sp-split', name: '左圖右文', sub: '左頁一張大圖，右頁小圖加文字（A4 直式雙頁）' } ] },
   { id: 'col', name: '拼貼風', layouts: [
     { id: 'col-rows', name: '整齊拼貼', sub: '依照片比例排成整齊的列' },
@@ -109,10 +117,12 @@ function gridExtra() {
   return o.ops.length ? 30 + o.h : 0;
 }
 /* 說明文字：第一行地點（粗體：中文＋當地語言），第二行拍攝者與日期（一般體），再來是文字區塊 */
+let GRID_ALIGN = 'l';
 function gridCaption(g, x, y, maxW, ink, mute, place, who, date) {
   const line1 = place.local ? place.zh + '　' + place.local : place.zh;
   let size = 56;
-  g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  const ctr = GRID_ALIGN === 'c'; if (ctr) x += maxW / 2;
+  g.textAlign = ctr ? 'center' : 'left'; g.textBaseline = 'alphabetic';
   g.font = '700 ' + size + 'px ' + GRID_SANS;
   while (size > 26 && g.measureText(line1).width > maxW) { size -= 2; g.font = '700 ' + size + 'px ' + GRID_SANS; }
   g.fillStyle = ink; g.fillText(line1, x, y + size);
@@ -124,6 +134,7 @@ function gridCaption(g, x, y, maxW, ink, mute, place, who, date) {
     else { g.font = '400 38px ' + GRID_SANS; g.fillStyle = ink; }
     g.fillText(op.t, x, base + op.y);
   });
+  g.textAlign = 'left';
 }
 const gridAr = (img) => (img ? Math.min(1.8, Math.max(0.62, img.width / img.height)) : 1);
 /* 依比例排成幾列（每列填滿寬度），回傳每格方塊與總高度 */
@@ -154,6 +165,16 @@ function gridCanvas(cv, W, H, bg) {
   const g = cv.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, W, H); return g;
 }
 /* 每個版型：先算出高度，再畫。imgs 是依序排好的照片（沒有照片時用空格子示範） */
+
+/* ---------- A4 直式（2480×3508，畫在 1240×1754 座標）---------- */
+function a4Canvas(cv, bg) { const g = gridCanvas(cv, 2480, 3508, bg); g.scale(2, 2); return g; }
+function a4Text(g, x, y, w, maxH, ink, mute, place, who, date, center) {
+  const need = 170 + gridExtra(), s = Math.max(0.28, Math.min(w / 1320, maxH / need, 0.85));
+  GRID_ALIGN = center ? 'c' : 'l';
+  g.save(); g.translate(x, y); g.scale(s, s); gridCaption(g, 0, 0, 1320, ink, mute, place, who, date); g.restore();
+  GRID_ALIGN = 'l'; return need * s;
+}
+const a4Need = () => 170 + gridExtra();
 const GRID_DRAW = {
   'mag-cover'(cv, imgs, place, who, date) {
     const W = 1500, n = imgs.length, heroH = 1000, M = 60, gap = 12;
@@ -251,6 +272,80 @@ const GRID_DRAW = {
     g.fillStyle = '#C2410C'; g.fillRect(M, M - 20, 120, 6);
     gridCaption(g, M, M + 10, W - M * 2, '#16150F', '#7A7260', place, who, date);
     rr.boxes.forEach((b) => gridCover(g, imgs[b.i], b.x, b.y, b.w, b.h, b.i + 1, false));
+  },
+  'a4-hero'(cv, imgs, place, who, date) {
+    const W = 1240, H = 1754, M = 70, g = a4Canvas(cv, '#F7F5F0'), rest = imgs.slice(1);
+    const heroH = rest.length ? 900 : 1080;
+    gridCover(g, imgs[0], 0, 0, W, heroH, 1, true);
+    let y = heroH + 30;
+    if (rest.length) { const b = []; gridMosaic(gridIds(rest.length), M, y, W - M * 2, 260, 10, b); b.forEach((q) => gridCover(g, rest[q.i], q.x, q.y, q.w, q.h, q.i + 2, false)); y += 260 + 40; } else y += 30;
+    g.fillStyle = '#C2410C'; g.fillRect(M, y, 90, 5);
+    a4Text(g, M, y + 24, W - M * 2, H - y - 24 - 50, '#16150F', '#6C665A', place, who, date, false);
+  },
+  'a4-grid'(cv, imgs, place, who, date) {
+    const W = 1240, H = 1754, M = 70, g = a4Canvas(cv, '#FFFFFF');
+    const th = Math.min(1000, H - 2 * M - 80 - Math.min(a4Need() * 0.6, 640));
+    const b = []; gridMosaic(gridIds(imgs.length), M, M, W - M * 2, th, 12, b);
+    b.forEach((q) => gridCover(g, imgs[q.i], q.x, q.y, q.w, q.h, q.i + 1, false));
+    const y = M + th + 50;
+    g.fillStyle = '#16150F'; g.fillRect(W / 2 - 30, y - 22, 60, 3);
+    a4Text(g, M, y + 10, W - M * 2, H - y - 10 - 50, '#16150F', '#8A8474', place, who, date, true);
+  },
+  'a4-mag'(cv, imgs, place, who, date) {
+    const W = 1240, H = 1754, M = 80, g = a4Canvas(cv, '#FFFDF9');
+    g.fillStyle = '#C2410C'; g.fillRect(M, M - 20, 100, 6);
+    const th = a4Text(g, M, M + 6, W - M * 2, 560, '#16150F', '#7A7260', place, who, date, false);
+    const top = M + th + 50, area = H - top - M, rest = imgs.slice(1);
+    const h0 = rest.length ? area * 0.62 : area;
+    gridCover(g, imgs[0], M, top, W - M * 2, h0, 1, false);
+    if (rest.length) { const b = []; gridMosaic(gridIds(rest.length), M, top + h0 + 12, W - M * 2, area - h0 - 12, 12, b); b.forEach((q) => gridCover(g, rest[q.i], q.x, q.y, q.w, q.h, q.i + 2, false)); }
+  },
+  'a4-paper'(cv, imgs, place, who, date) {
+    const W = 1240, H = 1754, M = 90, g = a4Canvas(cv, '#E4D8C0'), n = imgs.length;
+    let seed = 11; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    for (let k = 0; k < 500; k++) { g.strokeStyle = rnd() > 0.5 ? 'rgba(255,255,255,.22)' : 'rgba(120,95,50,.10)'; g.lineWidth = 1; g.beginPath(); const x = rnd() * W, y = rnd() * H; g.moveTo(x, y); g.lineTo(x + rnd() * 60 - 30, y + rnd() * 40 - 20); g.stroke(); }
+    const cols = n <= 4 ? 2 : 3, rows = Math.ceil(n / cols), gap = 26;
+    const textH = Math.min(a4Need() * 0.62, 520), avail = H - M * 2 - textH - 50;
+    const cell = Math.min(340, (W - M * 2 - gap * (cols - 1)) / cols, (avail - gap * (rows - 1)) / rows);
+    for (let i = 0; i < n; i++) {
+      const r = Math.floor(i / cols), c = i % cols, inRow = Math.min(cols, n - r * cols), rowW = inRow * cell + (inRow - 1) * gap;
+      const x = (W - rowW) / 2 + c * (cell + gap), y = M + r * (cell + gap);
+      g.fillStyle = '#FBF8EE'; g.fillRect(x - 6, y - 6, cell + 12, cell + 12);
+      gridCover(g, imgs[i], x, y, cell, cell, i + 1, false);
+    }
+    const ty = M + rows * (cell + gap) + 20;
+    a4Text(g, M + 20, ty, W - M * 2 - 40, H - ty - M, '#3B3224', '#7A6E58', place, who, date, false);
+  },
+  'a4-full'(cv, imgs, place, who, date) {
+    const W = 1240, H = 1754, g = a4Canvas(cv, '#111'), rest = imgs.slice(1);
+    gridCover(g, imgs[0], 0, 0, W, H, 1, true);
+    const need = a4Need(), s = Math.min(0.62, 640 / need), bh = need * s + 60, by = H - 60 - bh;
+    if (rest.length) { const k = rest.length, tw = Math.min(190, (W - 120 - 10 * (k - 1)) / k), th = tw * 0.75; rest.forEach((im, i) => { const x = 60 + i * (tw + 10), y = by - 24 - th; g.fillStyle = '#fff'; g.fillRect(x - 4, y - 4, tw + 8, th + 8); gridCover(g, im, x, y, tw, th, i + 2, false); }); }
+    g.fillStyle = 'rgba(255,253,247,.92)'; g.fillRect(60, by, W - 120, bh);
+    a4Text(g, 90, by + 28, W - 180, bh - 40, '#16150F', '#6C665A', place, who, date, false);
+  },
+  'a4-trio'(cv, imgs, place, who, date) {
+    const W = 1240, H = 1754, M = 70, g = a4Canvas(cv, '#FFFFFF'), rest = imgs.slice(1);
+    const h0 = rest.length ? 780 : 1100;
+    gridCover(g, imgs[0], M, M, W - M * 2, h0, 1, false);
+    let y = M + h0 + 18;
+    if (rest.length) {
+      const cols = rest.length <= 3 ? rest.length : rest.length <= 8 ? 4 : 4, rows = Math.ceil(rest.length / cols), gap = 12, cw = (W - M * 2 - gap * (cols - 1)) / cols, ch = Math.min(cw, 300);
+      rest.forEach((im, i) => { const r = Math.floor(i / cols), c = i % cols, inRow = Math.min(cols, rest.length - r * cols), rowW = inRow * cw + (inRow - 1) * gap; gridCover(g, im, (W - rowW) / 2 + c * (cw + gap), y + r * (ch + gap), cw, ch, i + 2, false); });
+      y += rows * (ch + gap) + 20;
+    } else y += 20;
+    g.fillStyle = '#C2410C'; g.fillRect(M, y, 80, 4);
+    a4Text(g, M, y + 20, W - M * 2, H - y - 20 - 50, '#16150F', '#6C665A', place, who, date, false);
+  },
+  'sp-band'(cv, imgs, place, who, date) {
+    const g = gridCanvas(cv, 3508, 2480, '#ECEBE6'); g.scale(2, 2);
+    g.fillStyle = 'rgba(0,0,0,.06)'; g.fillRect(872, 0, 10, 1240);
+    const M = 90, rr = gridRows(imgs, M, 150, 1754 - M * 2, 10), k = Math.min(1, 520 / rr.h);
+    const b = []; gridMosaic(gridIds(imgs.length), M, 150, 1754 - M * 2, 560, 10, b);
+    b.forEach((q) => gridCover(g, imgs[q.i], q.x, q.y, q.w, q.h, q.i + 1, false));
+    g.fillStyle = '#16150F'; g.fillRect(M, 90, 4, 40);
+    const y = 150 + 560 + 50, need = 170 + gridExtra(), s = Math.max(0.3, Math.min(0.58, (1240 - y - 50) / need));
+    g.save(); g.translate(M, y); g.scale(s, s); gridCaption(g, 0, 0, 1320, '#16150F', '#6C665A', place, who, date); g.restore();
   },
   'sp-full'(cv, imgs, place, who, date) {
     /* A4 直式雙頁跨頁（A3 橫式）：3508×2480。畫在 1754×1240 的座標裡，中線 x=877 是裝訂線，重要的字避開它 */
