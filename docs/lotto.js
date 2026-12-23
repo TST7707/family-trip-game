@@ -43,7 +43,7 @@ function lottoSettle() {
   });
   LS.set('lotto:tickets', t); return sum;
 }
-function lottoDue() { return !!S.player && today() >= LOTTO_DAY && !lottoTickets().length && LS.get('lotto:skip', '') !== today() && !lottoRes(); }
+function lottoDue() { return !!S.player && today() === LOTTO_DAY && !lottoTickets().length && LS.get('lotto:skip', '') !== today() && !lottoRes(); }
 function lottoPrompt() {
   if (!lottoDue() || document.getElementById('lotto-modal') || /^#\/(onboard|lotto)/.test(location.hash || '')) return;
   const ov = document.createElement('div'); ov.id = 'lotto-modal'; ov.className = 'streak-modal-overlay';
