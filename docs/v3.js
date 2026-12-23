@@ -974,6 +974,7 @@ route('/utility', () => {
     <div class="util-grid">
       <a class="util-tile" href="#/transport"><span class="ut-i">🚕</span><b>交通總表</b><span>高鐵車次、已訂／還沒訂清單</span></a>
       <a class="util-tile" href="#/lotto"><span class="ut-i">🎄</span><b>大胖子抽獎</b><span>20 分買一組號碼，開獎換積分</span></a>
+      <a class="util-tile" href="#/steps"><span class="ut-i">👣</span><b>步數統計</b><span>每天誰走了幾步，可以補登</span></a>
       <a class="util-tile" href="#/diary"><span class="ut-i">📖</span><b>我們的日記本</b><span>每個景點做日記頁</span></a>
       <a class="util-tile" href="#/stays"><span class="ut-i">🏨</span><b>住宿專頁</b><span>隨時上傳住宿照片與評價</span></a>
       <a class="util-tile" href="#/money"><span class="ut-i">💰</span><b>記帳與分帳</b><span>兩家結算、雲端即時同步</span></a>
@@ -1002,7 +1003,7 @@ route('/utility', () => {
 
 /* ---------- 8. 「遊戲」分頁精簡（#/tools：純玩樂，移除大雜燴工具） ---------- */
 replaceRoute('/tools', () => {
-  const curSteps = S.familySteps;
+  const curSteps = typeof stepsTotal === 'function' ? stepsTotal() : S.familySteps;
   const pct = Math.min(100, Math.round((curSteps / 300000) * 100));
   view(`<div class="kicker">GAMES · 家族小遊戲</div><h1>遊戲間</h1>
     <p class="sub">蒐集圖鑑、旗幟打卡、刮刮樂和現場小遊戲都在這裡！分數都會記在你的名下。</p>
@@ -1014,7 +1015,7 @@ replaceRoute('/tools', () => {
       <div class="progress-labels"><span>0</span><span>10萬 (吉拿棒)</span><span>20萬 (火腿盤)</span><span>30萬 步 🏆</span></div>
       <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center">
         <span class="sub">大家累計：<b>${curSteps.toLocaleString()}</b> 步${(() => { const l = LS.get('steps_log', []).slice(-1)[0]; return l ? '<br>最近：' + esc(l.who) + ' ' + l.n.toLocaleString() + ' 步（' + esc(l.src) + '）' : ''; })()}</span>
-        <button class="btn small ghost" id="btn-quick-steps" type="button">+ 登記今日步數</button>
+        <span style="display:flex;flex-direction:column;gap:6px;align-items:flex-end"><button class="btn small ghost" id="btn-quick-steps" type="button">+ 登記今日步數</button><a class="btn small ghost" href="#/steps">看每天統計</a></span>
       </div>
     </div>
     <div class="list">

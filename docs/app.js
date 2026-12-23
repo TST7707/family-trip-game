@@ -1,6 +1,6 @@
 ﻿'use strict';
 /* 家族輕旅行 — single-page app. Content comes from content.json (generated from the script). */
-const APP_VERSION = '3.24';
+const APP_VERSION = '3.25';
 const TRIP_START = '2026-12-09';
 const TRIP_END = '2027-01-06';
 
@@ -1742,7 +1742,7 @@ route('/', () => {
   }).join('');
 
   // Milestone Progress
-  const curSteps = S.familySteps;
+  const curSteps = typeof stepsTotal === 'function' ? stepsTotal() : S.familySteps;
   const pct = Math.min(100, Math.round((curSteps / 300000) * 100));
 
   view(`${posterBlock('barcelona', TRIP_META, 'FAMILY · TRIP')}<div class="kicker">S / 00 · ${esc(S.player)}，你好</div><h1>家族輕旅行</h1><p class="sub">慢慢玩，輕鬆拍，全家一起旅行</p>${hero}
@@ -1770,7 +1770,7 @@ route('/', () => {
       <div class="progress-labels"><span>0</span><span>10萬 (吉拿棒)</span><span>20萬 (火腿盤)</span><span>30萬 步 🏆</span></div>
       <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center">
         <span class="sub">大家累計步數：<b>${curSteps.toLocaleString()}</b> 步${(() => { const l = LS.get('steps_log', []).slice(-1)[0]; return l ? '<br>最近：' + esc(l.who) + ' ' + l.n.toLocaleString() + ' 步（' + esc(l.src) + '）' : ''; })()}</span>
-        <button class="btn small ghost" id="btn-quick-steps" type="button">+ 登記今日步數</button>
+        <span style="display:flex;flex-direction:column;gap:6px;align-items:flex-end"><button class="btn small ghost" id="btn-quick-steps" type="button">+ 登記今日步數</button><a class="btn small ghost" href="#/steps">看每天統計</a></span>
       </div>
     </div>
 
