@@ -2,7 +2,7 @@
 const DIARY_CUSTOM_KEY = 'diary:custom', DIARY_REN_KEY = 'diary:rename', DIARY_PAGES_KEY = 'diary:pages';
 function diaryAll() {
   const ren = LS.get(DIARY_REN_KEY, {}), cus = LS.get(DIARY_CUSTOM_KEY, []);
-  return DIARY_DAYS.map((day) => {
+  return DIARY_DAYS.slice().reverse().map((day) => {
     const list = (DIARY_SPOTS[day.d] || []).map((s) => ({ id: s[0], zh: (ren[s[0]] || {}).zh || s[1], local: (ren[s[0]] || {}).local != null ? ren[s[0]].local : s[2], paras: s[3], custom: false }))
       .concat(cus.filter((c) => c.date === day.d).map((c) => ({ id: c.id, zh: c.zh, local: c.local || '', paras: [], custom: true })));
     return Object.assign({}, day, { spots: list });
