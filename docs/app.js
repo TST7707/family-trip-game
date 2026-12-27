@@ -1,6 +1,6 @@
 ﻿'use strict';
 /* 家族輕旅行 — single-page app. Content comes from content.json (generated from the script). */
-const APP_VERSION = '3.28';
+const APP_VERSION = '3.29';
 const TRIP_START = '2026-12-09';
 const TRIP_END = '2027-01-06';
 
@@ -6658,6 +6658,7 @@ function paintMoney() {
       <p class="sub" id="rc-msg" style="margin:8px 0 0"></p>
       <div class="flt-tray" id="rc-tray"></div></div>
     <h2>花費分類圓餅圖</h2>${moneyPieHtml(list)}
+    <a class="btn ghost block" href="#/money-import" style="margin-top:10px">匯入帳本（貼上文字，自動去重）</a>
     <h2>每一筆帳（${list.length}）</h2>
     <div class="money-list">${rows || '<p class="sub">還沒有帳。</p>'}</div>`);
   $('#m-date').onchange = () => paintMoney();
