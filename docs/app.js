@@ -1,6 +1,6 @@
 ﻿'use strict';
 /* 家族輕旅行 — single-page app. Content comes from content.json (generated from the script). */
-const APP_VERSION = '3.29';
+const APP_VERSION = '3.30';
 const TRIP_START = '2026-12-09';
 const TRIP_END = '2027-01-06';
 
@@ -6469,8 +6469,19 @@ const MONEY_CATS = [
 const MONEY_CUR = { EUR: '€', TWD: 'NT$', TND: 'TND ' };
 function moneyPeopleFor(date) { return date > MONEY_CRUISE_END ? MONEY_LEO : MONEY_PEOPLE; }
 function moneyFmt(cur, n) { const v = Math.round(n * 100) / 100; return (MONEY_CUR[cur] || cur + ' ') + v.toLocaleString('en-US', { minimumFractionDigits: cur === 'TWD' ? 0 : 2, maximumFractionDigits: cur === 'TWD' ? 0 : 2 }); }
+/* v3.30：雲端程式是舊版、沒有記帳功能時，改借用「讚」表當共用帳本：每一筆帳 = 一筆 ex|… 的讚 */
+const exKey = (e) => ['ex', e.id, e.date, e.cur, e.amount, e.payer, e.cat || '', (e.split || []).join(','), e.by || '', encodeURIComponent(e.item || '')].join('|');
+function moneyCloud() {
+  const out = {};
+  Object.keys(META.likes || {}).forEach((k) => {
+    if (k.slice(0, 3) !== 'ex|' || !(META.likes[k] || []).length) return;
+    const p = k.split('|'); if (p.length < 10) return;
+    out[p[1]] = { id: p[1], date: p[2], cur: p[3], amount: Number(p[4]), payer: p[5], cat: p[6], split: p[7] ? p[7].split(',') : [], by: p[8], item: decodeURIComponent(p.slice(9).join('|')), ts: String(parseInt(p[1].slice(1, 9), 36) || 0), _k: k };
+  });
+  return out;
+}
 function moneyList() {
-  const m = Object.assign({}, LS.get('money:server', {}));
+  const m = Object.assign({}, LS.get('money:server', {}), moneyCloud());
   const pend = LS.get('money:pending', []);
   pend.forEach((op) => { if (op.op === 'add') m[op.e.id] = op.e; else delete m[op.id]; });
   const cats = LS.get('money:cats', {});
@@ -6497,7 +6508,7 @@ async function moneyFlush(manual) {
   if (!S.server.url) { LS.set('money:err', '還沒連上家庭雲端'); return; }
   if (!navigator.onLine) { LS.set('money:err', '手機目前沒有網路'); return; }
   moneyBusy = true;
-  let err = '';
+  let err = '', oldBackend = false;
   try {
     let pend = LS.get('money:pending', []);
     while (pend.length) {
@@ -6507,16 +6518,27 @@ async function moneyFlush(manual) {
         const msg = String((e && e.message) || e);
         const net = (e instanceof TypeError) || /Failed to fetch|Load failed|NetworkError|JSON|Unexpected/i.test(msg);
         if (net) throw e;
-        if (/unknown action/.test(msg)) { err = MONEY_OLD; throw new Error('old'); }
+        if (/unknown action/.test(msg)) { oldBackend = true; break; }
         /* 雲端明確拒絕這一筆（例如金額不對）：搬到「沒傳成功」清單，不要擋住後面的帳 */
         const bad = LS.get('money:failed', []); bad.push({ op: pend[0], msg }); LS.set('money:failed', bad);
         err = '有 1 筆被雲端拒絕：' + msg;
       }
       pend = LS.get('money:pending', []).slice(1); LS.set('money:pending', pend);
     }
-    const d = await apiGet({ action: 'expenses' });
-    const m = {}; (d.items || []).forEach((e) => { m[e.id] = e; });
-    LS.set('money:server', m);
+    if (oldBackend) {
+      const cloud = moneyCloud();
+      for (const op of LS.get('money:pending', [])) {
+        if (op.op === 'add') await DB.qPut({ id: 'l:' + exKey(op.e), type: 'like', factId: exKey(op.e), player: op.e.by || S.player, on: true });
+        else if (cloud[op.id]) await DB.qPut({ id: 'l:off:' + cloud[op.id]._k, type: 'like', factId: cloud[op.id]._k, player: cloud[op.id].by || S.player, on: false });
+        LS.set('money:pending', LS.get('money:pending', []).slice(1));
+      }
+      await flush();
+      syncMeta(await apiGet({ action: 'feed', date: today() }));
+    } else {
+      const d = await apiGet({ action: 'expenses' });
+      const m = {}; (d.items || []).forEach((e) => { m[e.id] = e; });
+      LS.set('money:server', m);
+    }
     if (!err) LS.set('money:err', '');
   } catch (e) {
     const msg = String((e && e.message) || e);
@@ -6659,6 +6681,7 @@ function paintMoney() {
       <div class="flt-tray" id="rc-tray"></div></div>
     <h2>花費分類圓餅圖</h2>${moneyPieHtml(list)}
     <a class="btn ghost block" href="#/money-import" style="margin-top:10px">匯入帳本（貼上文字，自動去重）</a>
+    <button type="button" class="btn ghost block" id="m-dedupe" style="margin-top:8px">清除重複的帳</button>
     <h2>每一筆帳（${list.length}）</h2>
     <div class="money-list">${rows || '<p class="sub">還沒有帳。</p>'}</div>`);
   $('#m-date').onchange = () => paintMoney();
@@ -6670,6 +6693,13 @@ function paintMoney() {
     const q = b.dataset.mq;
     $$('[data-split]').forEach((x) => x.classList.toggle('on', q === 'all' || MONEY_HOUSE[x.dataset.split] === q));
   });
+  { const db = $('#m-dedupe'); if (db) db.onclick = () => {
+    const seen = new Set(), dup = [];
+    moneyList().slice().reverse().forEach((e) => { const k = [e.date, String(e.item).toLowerCase().replace(/\s+/g, ''), Number(e.amount), e.cur, e.payer].join('|'); if (seen.has(k)) dup.push(e); else seen.add(k); });
+    if (!dup.length) { toast('沒有重複的帳'); return; }
+    if (!confirm('找到 ' + dup.length + ' 筆完全一樣的帳（日期、項目、金額、付款人都相同），要刪掉多的嗎？每組會留 1 筆。')) return;
+    dup.forEach((e) => moneyQueue({ op: 'del', id: e.id })); toast('已刪除 ' + dup.length + ' 筆重複'); paintMoney();
+  }; }
   const rb = $('#m-retry'); if (rb) rb.onclick = () => { toast('重試中…'); moneyFlush(true); };
   $('#m-add').onclick = () => {
     const amt = Number(String($('#m-amt').value).trim().replace(/，|,/g, '.').replace(/[。．]/g, '.').replace(/[^0-9.]/g, ''));
