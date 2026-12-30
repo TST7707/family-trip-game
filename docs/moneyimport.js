@@ -77,3 +77,31 @@ route('/money-import', () => {
   };
   return 'home';
 });
+
+/* v3.31：已核對的帳（收據、補登）。每支手機打開 App 時自動補進去、傳到共用帳本；同一筆 id 只會有一筆 */
+const MONEY_SEEDS = [
+  { id: 'sd-1226-taxi', date: '2026-12-26', item: '計程車', amount: 10, cat: '交通' },
+  { id: 'sd-1227-taxi', date: '2026-12-27', item: '計程車來回', amount: 20, cat: '交通' },
+  { id: 'sd-1227-bus', date: '2026-12-27', item: 'Transportes Rober 公車票（4人x2次）', amount: 12.8, cat: '交通', drop: { date: '2026-12-27', amount: 1.6, re: /rober|公車/i } },
+  { id: 'sd-1222-mas', date: '2026-12-22', item: 'MAS 超市（塞維亞）', amount: 59.6, cat: '餐飲' },
+  { id: 'sd-1228-carrefour', date: '2026-12-28', item: 'Carrefour Express（瓜迪斯）', amount: 13.19, cat: '餐飲' },
+  { id: 'sd-1228-granada', date: '2026-12-28', item: 'Bar Granada 晚餐（瓜迪斯）', amount: 72.5, cat: '餐飲' },
+  { id: 'sd-1230-pasillo', date: '2026-12-30', item: 'Pasillo Oriental 埃及料理晚餐（哥多華）', amount: 62.8, cat: '餐飲' },
+  { id: 'sd-1230-carmen', date: '2026-12-30', item: 'Exclusivas Carmen（哥多華）', amount: 23.4, cat: '其他' },
+  { id: 'sd-1210-carrefour', date: '2026-12-10', item: '超市食材 Carrefour Express（巴塞隆納）', amount: 8.93, cat: '餐飲', drop: { date: '2026-12-09', amount: 8.93, re: /超市/ } },
+];
+function moneySeed() {
+  if (!S.player) return;
+  const done = LS.get('money:seeded', []); let n = 0;
+  MONEY_SEEDS.forEach((s) => {
+    if (done.includes(s.id)) return;
+    const list = moneyList();
+    if (list.some((e) => e.id === s.id)) { done.push(s.id); return; }
+    if (s.drop) list.filter((e) => e.date === s.drop.date && Math.abs(Number(e.amount) - s.drop.amount) < 0.005 && e.cur === 'EUR' && s.drop.re.test(e.item)).slice(0, 1).forEach((e) => moneyQueue({ op: 'del', id: e.id }));
+    const e = { id: s.id, date: s.date, item: s.item, amount: s.amount, cur: 'EUR', payer: 'SANDY', cat: s.cat, split: moneyPeopleFor(s.date).slice(), by: 'SANDY', ts: String(Date.now() + n) };
+    const mc = LS.get('money:cats', {}); mc[e.id] = e.cat; LS.set('money:cats', mc);
+    moneyQueue({ op: 'add', e }); done.push(s.id); n++;
+  });
+  LS.set('money:seeded', done);
+}
+setTimeout(moneySeed, 2500);

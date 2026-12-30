@@ -523,7 +523,7 @@ route('/grid/:cardId/:key', (cardId, key) => {
     ${D ? '<h2>挑介紹段落</h2><p class="sub" style="margin:0 0 6px">點一段放進這一頁，放進去後可以改字。別人已經用過的段落會鎖起來。</p><div id="dy-paras"></div><h2>自己寫</h2><div class="card" id="dy-fields"></div>' : placeIntroHtml(card)}
     ${D ? '' : `<h2>寫一句心情（選填）</h2>
     <div class="card" id="gp-note">${noteGroups(card).map((gr) => `<p class="section-label">${esc(gr.t)}</p><div class="money-chips">${gr.chips.map((c) => `<button type="button" class="mchip${picked.has(c) ? ' on' : ''}" data-nchip="${esc(c)}">${esc(c)}</button>`).join('')}</div>`).join('')}
-      <label class="field"><span>自己寫（選填，會印在拼貼最下面）</span><input class="text" id="gp-ntext" maxlength="60" placeholder="例如：今天的雲好像棉花糖" value="${esc(nst.text || '')}"></label></div>`}
+      <label class="field"><span>自己寫（選填，會印在拼貼最下面）</span><input class="text" id="gp-ntext" maxlength="500" placeholder="例如：今天的雲好像棉花糖" value="${esc(nst.text || '')}"></label></div>`}
     <div class="flt-tabs" id="gp-fam"></div>
     <div class="flt-tabs" id="gp-tabs"></div>
     <p class="sub" id="gp-lsub" style="margin:0 0 6px"></p>
