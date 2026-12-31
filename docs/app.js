@@ -1,6 +1,6 @@
 ﻿'use strict';
 /* 家族輕旅行 — single-page app. Content comes from content.json (generated from the script). */
-const APP_VERSION = '3.31';
+const APP_VERSION = '3.32';
 const TRIP_START = '2026-12-09';
 const TRIP_END = '2027-01-06';
 
@@ -6480,14 +6480,28 @@ function moneyCloud() {
   });
   return out;
 }
+/* 找回：還在等待上傳的 ex| 讚、以及被擋下的帳，補回這支手機的帳本 */
+function moneyRecover() {
+  DB.qAll().then((items) => {
+    const lo = LS.get('money:local', {}); let n = 0;
+    items.filter((i) => i.type === 'like' && i.on && String(i.factId).slice(0, 3) === 'ex|').forEach((i) => {
+      const p = i.factId.split('|'); if (p.length < 10 || lo[p[1]]) return;
+      lo[p[1]] = { id: p[1], date: p[2], cur: p[3], amount: Number(p[4]), payer: p[5], cat: p[6], split: p[7] ? p[7].split(',') : [], by: p[8], item: decodeURIComponent(p.slice(9).join('|')), ts: String(parseInt(p[1].slice(1, 9), 36) || 0) }; n++;
+    });
+    LS.get('money:failed', []).forEach((f) => { if (f.op && f.op.op === 'add' && !lo[f.op.e.id]) { lo[f.op.e.id] = f.op.e; n++; } });
+    if (n) LS.set('money:local', lo);
+  }).catch(() => {});
+}
+setTimeout(moneyRecover, 800);
 function moneyList() {
-  const m = Object.assign({}, LS.get('money:server', {}), moneyCloud());
+  const m = Object.assign({}, LS.get('money:server', {}), moneyCloud(), LS.get('money:local', {}));
   const pend = LS.get('money:pending', []);
   pend.forEach((op) => { if (op.op === 'add') m[op.e.id] = op.e; else delete m[op.id]; });
   const cats = LS.get('money:cats', {});
   return Object.values(m).map((e) => (e.cat ? e : Object.assign({}, e, { cat: cats[e.id] || '' }))).sort((a, b) => (b.date + b.ts).localeCompare(a.date + a.ts));
 }
 function moneyQueue(op) {
+  { const lo = LS.get('money:local', {}); if (op.op === 'add') lo[op.e.id] = op.e; else delete lo[op.id]; LS.set('money:local', lo); }
   const pend = LS.get('money:pending', []);
   pend.push(op); LS.set('money:pending', pend);
   moneyFlush();
@@ -6525,19 +6539,24 @@ async function moneyFlush(manual) {
       }
       pend = LS.get('money:pending', []).slice(1); LS.set('money:pending', pend);
     }
+    if (!oldBackend) {
+      try {
+        const d = await apiGet({ action: 'expenses' });
+        const m = {}; (d.items || []).forEach((e) => { m[e.id] = e; });
+        LS.set('money:server', m);
+      } catch (e) { if (/unknown action/.test(String((e && e.message) || e))) oldBackend = true; else throw e; }
+    }
     if (oldBackend) {
       const cloud = moneyCloud();
       for (const op of LS.get('money:pending', [])) {
+        if (op.op === 'add') { const lo = LS.get('money:local', {}); lo[op.e.id] = op.e; LS.set('money:local', lo); }
         if (op.op === 'add') await DB.qPut({ id: 'l:' + exKey(op.e), type: 'like', factId: exKey(op.e), player: op.e.by || S.player, on: true });
         else if (cloud[op.id]) await DB.qPut({ id: 'l:off:' + cloud[op.id]._k, type: 'like', factId: cloud[op.id]._k, player: cloud[op.id].by || S.player, on: false });
         LS.set('money:pending', LS.get('money:pending', []).slice(1));
       }
       await flush();
+      await new Promise((r) => setTimeout(r, 1500)); await flush();
       syncMeta(await apiGet({ action: 'feed', date: today() }));
-    } else {
-      const d = await apiGet({ action: 'expenses' });
-      const m = {}; (d.items || []).forEach((e) => { m[e.id] = e; });
-      LS.set('money:server', m);
     }
     if (!err) LS.set('money:err', '');
   } catch (e) {
